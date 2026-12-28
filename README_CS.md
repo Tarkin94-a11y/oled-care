@@ -41,6 +41,8 @@
 | `Ctrl+Alt+T` | Přepnout režim hlavního panelu |
 | `Ctrl+Alt+D` | Zapnout / vypnout Focus Dimmer |
 | `Ctrl+Alt+Z` | Zapnout / vypnout ztmavovací zóny |
+| `Ctrl+Alt+Up` | Zvýšit jas monitoru (DDC/CI) |
+| `Ctrl+Alt+Down` | Snížit jas monitoru (DDC/CI) |
 | `Ctrl+Alt+S` | Otevřít nastavení |
 | `Ctrl+Alt+Shift+R` | Nouzové obnovení vše (Panic) |
 

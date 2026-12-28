@@ -9,13 +9,14 @@ public sealed class OverlayManager : IDisposable
 {
     private const string ClassBlack = "OledCareNativeOverlayBlack";
     private const string ClassClock = "OledCareNativeOverlayClock";
+    private const string ClassOsd = "OledCareNativeOverlayOsd";
 
     private static readonly HashSet<string> ShellIgnoreClasses = new(StringComparer.OrdinalIgnoreCase)
     {
         "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd",
         "NotifyIconOverflowWindow", "TaskListThumbnailWnd", "XamlExplorerHostIslandWindow",
         "MultitaskingViewFrame", "ForegroundStaging",
-        Storage.DaemonWindowClass, ClassBlack, ClassClock, "OledCareNativeZonePicker",
+        Storage.DaemonWindowClass, ClassBlack, ClassClock, ClassOsd, "OledCareNativeZonePicker",
     };
 
     private sealed class Surface
@@ -74,14 +75,24 @@ public sealed class OverlayManager : IDisposable
     }
 
     private readonly nint _blackBrush;
+    private readonly nint _osdBgBrush;
+    private readonly nint _osdBorderBrush;
+    private readonly nint _osdBarBgBrush;
+    private readonly nint _osdBarFgBrush;
     private readonly nint _clockFont;
     private readonly nint _subFont;
+    private readonly nint _osdFont;
     private readonly Win32.WndProc _blackProc;
     private readonly Win32.WndProc _clockProc;
+    private readonly Win32.WndProc _osdProc;
 
     private readonly Dictionary<string, Surface> _dimSurfaces = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Surface> _focusSurfaces = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Surface> _zoneSurfaces = new(StringComparer.OrdinalIgnoreCase);
+    private Surface? _osdSurface;
+    private string _osdText = "";
+    private int _osdPercent;
+    private double _osdHideAtS;
     private readonly HashSet<nint> _ownedCache = new();
     private readonly HashSet<string> _activeDevCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _wantedZoneCache = new();
@@ -99,13 +110,20 @@ public sealed class OverlayManager : IDisposable
     public OverlayManager()
     {
         _blackBrush = Win32.CreateSolidBrush(Win32.Rgb(0, 0, 0));
+        _osdBgBrush = Win32.CreateSolidBrush(Win32.Rgb(10, 14, 20));
+        _osdBorderBrush = Win32.CreateSolidBrush(Win32.Rgb(45, 212, 191));
+        _osdBarBgBrush = Win32.CreateSolidBrush(Win32.Rgb(28, 36, 51));
+        _osdBarFgBrush = Win32.CreateSolidBrush(Win32.Rgb(45, 212, 191));
         _clockFont = Win32.CreateFontW(-56, 0, 0, 0, Win32.FW_LIGHT, 0, 0, 0, Win32.DEFAULT_CHARSET, 0, 0, Win32.ANTIALIASED_QUALITY, 0, "Segoe UI Variable Display");
         _subFont = Win32.CreateFontW(-16, 0, 0, 0, Win32.FW_NORMAL, 0, 0, 0, Win32.DEFAULT_CHARSET, 0, 0, Win32.ANTIALIASED_QUALITY, 0, "Segoe UI Variable Text");
+        _osdFont = Win32.CreateFontW(-17, 0, 0, 0, Win32.FW_SEMIBOLD, 0, 0, 0, Win32.DEFAULT_CHARSET, 0, 0, Win32.ANTIALIASED_QUALITY, 0, "Segoe UI Variable Display");
 
         _blackProc = BlackWndProc;
         _clockProc = ClockWndProc;
+        _osdProc = OsdWndProc;
         RegisterClass(ClassBlack, _blackProc);
         RegisterClass(ClassClock, _clockProc);
+        RegisterClass(ClassOsd, _osdProc);
     }
 
     private void RegisterClass(string name, Win32.WndProc proc)
@@ -182,12 +200,70 @@ public sealed class OverlayManager : IDisposable
         return Win32.DefWindowProcW(hwnd, msg, wParam, lParam);
     }
 
+    private nint OsdWndProc(nint hwnd, uint msg, nuint wParam, nint lParam)
+    {
+        if (msg == Win32.WM_NCHITTEST) return Win32.HTTRANSPARENT;
+        if (msg == Win32.WM_ERASEBKGND) return 1;
+        if (msg == Win32.WM_PAINT)
+        {
+            var hdc = Win32.BeginPaint(hwnd, out var ps);
+            if (hdc != 0)
+            {
+                Win32.GetClientRect(hwnd, out var rc);
+                Win32.FillRect(hdc, ref rc, _osdBgBrush);
+                Win32.FrameRect(hdc, ref rc, _osdBorderBrush);
+
+                Win32.SetBkMode(hdc, Win32.TRANSPARENT);
+                var old = Win32.SelectObject(hdc, _osdFont);
+                Win32.SetTextColor(hdc, Win32.Rgb(235, 242, 248));
+                var tr = new Win32.RECT(14, 9, rc.Right - 14, 34);
+                Win32.DrawTextW(hdc, _osdText, -1, ref tr, Win32.DT_CENTER | Win32.DT_VCENTER | Win32.DT_SINGLELINE);
+                Win32.SelectObject(hdc, old);
+
+                int barLeft = 18, barRight = rc.Right - 18, barTop = rc.Bottom - 16, barBottom = rc.Bottom - 10;
+                var bgBar = new Win32.RECT(barLeft, barTop, barRight, barBottom);
+                Win32.FillRect(hdc, ref bgBar, _osdBarBgBrush);
+                int fillW = (int)Math.Round((barRight - barLeft) * (Math.Clamp(_osdPercent, 0, 100) / 100.0));
+                if (fillW > 0)
+                {
+                    var fgBar = new Win32.RECT(barLeft, barTop, barLeft + fillW, barBottom);
+                    Win32.FillRect(hdc, ref fgBar, _osdBarFgBrush);
+                }
+            }
+            Win32.EndPaint(hwnd, ref ps);
+            return 0;
+        }
+        return Win32.DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
+
+    public void ShowBrightnessOsd(MonitorInfo mon, int percent, double nowS)
+    {
+        _osdPercent = Math.Clamp(percent, 0, 100);
+        _osdText = $"Jas: {_osdPercent} %";
+        _osdHideAtS = nowS + 1.4;
+        _osdSurface ??= new Surface(ClassOsd, topmost: true);
+        const int w = 220, h = 58;
+        int x = mon.X + (mon.W - w) / 2;
+        int y = mon.Bottom - h - 76;
+        _osdSurface.Show(x, y, w, h, 0.94);
+        if (_osdSurface.Hwnd != 0) Win32.InvalidateRect(_osdSurface.Hwnd, 0, true);
+    }
+
+    public bool IsOsdVisible => _osdSurface is { Visible: true };
+
+    public void UpdateOsd(double nowS)
+    {
+        if (_osdSurface is { Visible: true } && nowS >= _osdHideAtS)
+            _osdSurface.Hide();
+    }
+
     public HashSet<nint> OwnedHwnds()
     {
         _ownedCache.Clear();
         foreach (var s in _dimSurfaces.Values) if (s.Hwnd != 0) _ownedCache.Add(s.Hwnd);
         foreach (var s in _focusSurfaces.Values) if (s.Hwnd != 0) _ownedCache.Add(s.Hwnd);
         foreach (var s in _zoneSurfaces.Values) if (s.Hwnd != 0) _ownedCache.Add(s.Hwnd);
+        if (_osdSurface is { Hwnd: not 0 }) _ownedCache.Add(_osdSurface.Hwnd);
         return _ownedCache;
     }
 
@@ -354,9 +430,16 @@ public sealed class OverlayManager : IDisposable
         foreach (var s in _dimSurfaces.Values) s.Destroy();
         foreach (var s in _focusSurfaces.Values) s.Destroy();
         foreach (var s in _zoneSurfaces.Values) s.Destroy();
+        _osdSurface?.Destroy();
+        _osdSurface = null;
         _dimSurfaces.Clear(); _focusSurfaces.Clear(); _zoneSurfaces.Clear();
         Win32.DeleteObject(_clockFont);
         Win32.DeleteObject(_subFont);
+        Win32.DeleteObject(_osdFont);
         Win32.DeleteObject(_blackBrush);
+        Win32.DeleteObject(_osdBgBrush);
+        Win32.DeleteObject(_osdBorderBrush);
+        Win32.DeleteObject(_osdBarBgBrush);
+        Win32.DeleteObject(_osdBarFgBrush);
     }
 }

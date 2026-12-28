@@ -29,6 +29,8 @@ public sealed class SettingsWindow : Window
         ("cycle_taskbar", "Přepnout režim lišty", "Postupně přepíná režim hlavního panelu: Vypnuto → Nativní auto-hide → Agresivní skrytí."),
         ("toggle_focus_dim", "Focus Dimmer", "Zapne nebo vypne ztmavení pozadí a neaktivních oken za právě aktivním oknem."),
         ("toggle_zones", "Ztmavovací zóny", "Rychle zobrazí nebo skryje všechny nastavené ztmavovací zóny."),
+        ("brightness_up", "Zvýšit jas monitoru", "Zvýší hardwarový jas cílového monitoru přes DDC/CI o nastavený krok (výchozí Ctrl+Alt+Up)."),
+        ("brightness_down", "Snížit jas monitoru", "Sníží hardwarový jas cílového monitoru přes DDC/CI o nastavený krok (výchozí Ctrl+Alt+Down)."),
         ("open_settings", "Otevřít nastavení", "Otevře nebo přenese do popředí toto okno nastavení."),
         ("panic_restore", "Nouzové obnovení vše", "Okamžitě vypne všechny vrstvy a vrátí taskbar, ikony, tapetu i jas do výchozího stavu."),
     ];
@@ -634,6 +636,13 @@ public sealed class SettingsWindow : Window
             "Úroveň hardwarového jasu (0–60 %), na kterou monitor přejde během nečinnosti. Po ukončení aplikace se obnoví původní hodnota.",
             0, 60, 5, () => cfg.Ddc.IdleBrightness, v => $"{(int)v} %",
             v => { cfg.Ddc.IdleBrightness = (int)v; _host.SaveAndApplyConfig(); }));
+        ds.Children.Add(MakeDivider());
+        ds.Children.Add(MakeSliderRow(
+            "Krok úpravy jasu (hotkey / tray menu)",
+            "O kolik procent se jas změní jedním stiskem zkratky nebo kliknutím v menu.",
+            "Určuje velikost kroku pro globální zkratky Zvýšit/Snížit jas (výchozí Ctrl+Alt+Up / Ctrl+Alt+Down) a rychlé volby v menu u ikony v trayi.",
+            1, 25, 1, () => cfg.Ddc.StepPercent, v => $"{(int)v} %",
+            v => { cfg.Ddc.StepPercent = (int)v; _host.SaveAndApplyConfig(); }));
         ddcCard.Child = ds;
         page.Children.Add(ddcCard);
         return page;

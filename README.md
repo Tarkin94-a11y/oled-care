@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.1-0ea5e9" />
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.2-0ea5e9" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows_10%2F11_x64-0078d4" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512bd4" />
   <img alt="Offline" src="https://img.shields.io/badge/network-100%25_offline-10b981" />
@@ -36,13 +36,13 @@
   <a href="https://paypal.me/Tarkin94"><img alt="PayPal" src="https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white" /></a>
 </p>
 
-**[New in v1.0.1 · 2–3 MB background RAM &amp; zero GPU DLLs in tray](CHANGELOG.md)**
+**[New in v1.0.2 · Brightness hotkeys (`Ctrl+Alt+Up/Down`), OSD &amp; instant tray menu](CHANGELOG.md)**
 
-Single-file native Windows executable (`496 KB`, zero external NuGet packages, zero WebView2 overhead). Background tray daemon runs purely on Win32 (~`2.2–2.9 MB` Task Manager Private Working Set, `11.5–13.5 MB` Working Set), spawning WPF Settings only on demand so closing Settings returns 100% of UI/GPU memory to Windows. Every switch, slider, dropdown, button and hotkey includes detailed hover tooltips in Czech. [Release notes](CHANGELOG.md) · [Test report](docs/TESTS_1_0.md) · [Privacy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md) · [Removal](docs/UNINSTALL.md)
+Single-file native Windows executable (`503 KB`, zero external NuGet packages, zero WebView2 overhead). Background tray daemon runs purely on Win32 without WPF/GPU drivers (~`7 MB` Task Manager Private Working Set / `~31 MB` Working Set steady-state on .NET 8), spawning WPF Settings only on demand. Every switch, slider, dropdown, button and hotkey includes detailed hover tooltips in Czech. [Release notes](CHANGELOG.md) · [Test report](docs/TESTS_1_0.md) · [Privacy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md) · [Removal](docs/UNINSTALL.md)
 
 The portable EXE is unsigned. Keep Windows protections enabled and verify the SHA-256 checksum attached to the release.
 
-**[Download v1.0.1 for Windows x64](https://github.com/Tarkin94-a11y/oled-care/releases/tag/v1.0.1)** · [Build from source](#build-from-source) · [Screenshots](#screenshots)
+**[Download v1.0.2 for Windows x64](https://github.com/Tarkin94-a11y/oled-care/releases/tag/v1.0.2)** · [Build from source](#build-from-source) · [Screenshots](#screenshots)
 
 ## Features
 
@@ -76,6 +76,8 @@ The portable EXE is unsigned. Keep Windows protections enabled and verify the SH
 | `Ctrl+Alt+T` | Cycle taskbar mode (`Off` / `Native` / `Aggressive`) |
 | `Ctrl+Alt+D` | Toggle Focus Dimmer |
 | `Ctrl+Alt+Z` | Toggle custom dim zones |
+| `Ctrl+Alt+Up` | Increase monitor brightness (DDC/CI) |
+| `Ctrl+Alt+Down` | Decrease monitor brightness (DDC/CI) |
 | `Ctrl+Alt+S` | Open Settings |
 | `Ctrl+Alt+Shift+R` | Emergency Panic Restore all |
 

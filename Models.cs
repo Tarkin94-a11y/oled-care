@@ -72,6 +72,7 @@ public sealed class AppConfig
         FocusDim.ExcludedApps = CleanApps(FocusDim.ExcludedApps);
 
         Ddc.IdleBrightness = Math.Clamp(Ddc.IdleBrightness, 0, 100);
+        Ddc.StepPercent = Math.Clamp(Ddc.StepPercent, 1, 50);
         if (Ddc.ActiveBrightness.HasValue)
             Ddc.ActiveBrightness = Math.Clamp(Ddc.ActiveBrightness.Value, 0, 100);
 
@@ -198,6 +199,7 @@ public sealed class DdcConfig
     [JsonPropertyName("idle_drop_enabled")] public bool IdleDropEnabled { get; set; }
     [JsonPropertyName("idle_brightness")] public int IdleBrightness { get; set; } = 10;
     [JsonPropertyName("active_brightness")] public int? ActiveBrightness { get; set; }
+    [JsonPropertyName("step_percent")] public int StepPercent { get; set; } = 10;
 }
 
 public sealed class ZonesConfig
@@ -235,6 +237,8 @@ public sealed class HotkeysConfig
     [JsonPropertyName("cycle_taskbar")] public string CycleTaskbar { get; set; } = "Ctrl+Alt+T";
     [JsonPropertyName("toggle_focus_dim")] public string ToggleFocusDim { get; set; } = "Ctrl+Alt+D";
     [JsonPropertyName("toggle_zones")] public string ToggleZones { get; set; } = "Ctrl+Alt+Z";
+    [JsonPropertyName("brightness_up")] public string BrightnessUp { get; set; } = "Ctrl+Alt+Up";
+    [JsonPropertyName("brightness_down")] public string BrightnessDown { get; set; } = "Ctrl+Alt+Down";
     [JsonPropertyName("open_settings")] public string OpenSettings { get; set; } = "Ctrl+Alt+S";
     [JsonPropertyName("panic_restore")] public string PanicRestore { get; set; } = "Ctrl+Alt+Shift+R";
 
@@ -245,6 +249,8 @@ public sealed class HotkeysConfig
         ["cycle_taskbar"] = CycleTaskbar ?? "",
         ["toggle_focus_dim"] = ToggleFocusDim ?? "",
         ["toggle_zones"] = ToggleZones ?? "",
+        ["brightness_up"] = BrightnessUp ?? "",
+        ["brightness_down"] = BrightnessDown ?? "",
         ["open_settings"] = OpenSettings ?? "",
         ["panic_restore"] = PanicRestore ?? "",
     };
@@ -258,6 +264,8 @@ public sealed class HotkeysConfig
             case "cycle_taskbar": CycleTaskbar = value; break;
             case "toggle_focus_dim": ToggleFocusDim = value; break;
             case "toggle_zones": ToggleZones = value; break;
+            case "brightness_up": BrightnessUp = value; break;
+            case "brightness_down": BrightnessDown = value; break;
             case "open_settings": OpenSettings = value; break;
             case "panic_restore": PanicRestore = value; break;
         }

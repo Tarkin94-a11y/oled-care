@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.2 — 2026-12-28
+- **Brightness hotkeys & instant tray control:**
+  - Added global DDC/CI hardware brightness hotkeys: `Ctrl+Alt+Up` (increase) and `Ctrl+Alt+Down` (decrease) with configurable step size (`1–50 %`, default `10 %`) in Settings → *Monitory & Jas*.
+  - Added **Jas monitoru (X %)** submenu right at the top of the tray right-click menu with one-click `+step %`, `−step %`, and instant `100 % → 0 %` presets (current level checked).
+  - Added an ultra-lightweight native Win32 GDI click-through brightness OSD pill (`Jas: XX %` + slim cyan progress bar, auto-hides after `1.4 s`, zero external dependencies).
+  - Manual brightness adjustments via hotkey, tray menu, or Settings slider now persist naturally instead of being overwritten on exit (automatic idle brightness drop remains crash-safely restored).
+  - Tray tooltip now includes current target monitor brightness when DDC/CI is supported.
+
 ## v1.0.1 — 2026-12-28
 - **Massive background RAM optimization (96.5% reduction in Task Manager Private Working Set):**
   - Split the single `OledCare.exe` into an ultra-lean pure Win32 tray daemon (never loads WPF, `wpfgfx_cor3`, `D3DCompiler_47`, `d3d9.dll`, or GPU driver DLLs) and on-demand child processes for Settings (`--settings-ui`) and Zone Picker (`--zone-picker`). Closing Settings returns 100% of WPF/Direct3D9 memory immediately to Windows.

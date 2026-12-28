@@ -95,6 +95,9 @@ internal static class Program
         Assert(HotkeyManager.TryParse("Ctrl+Alt+Shift+R", out uint m2, out uint k2)
             && m2 == (Win32.MOD_NOREPEAT | Win32.MOD_CONTROL | Win32.MOD_ALT | Win32.MOD_SHIFT) && k2 == 'R', "Ctrl+Alt+Shift+R");
         Assert(HotkeyManager.TryParse("Alt+F12", out _, out uint k3) && k3 == 0x7B, "Alt+F12");
+        Assert(HotkeyManager.TryParse("Ctrl+Alt+Up", out uint m4, out uint k4)
+            && m4 == (Win32.MOD_NOREPEAT | Win32.MOD_CONTROL | Win32.MOD_ALT) && k4 == 0x26, "Ctrl+Alt+Up");
+        Assert(HotkeyManager.TryParse("Ctrl+Alt+Down", out _, out uint k5) && k5 == 0x28, "Ctrl+Alt+Down");
         Assert(!HotkeyManager.TryParse("", out _, out _), "empty invalid");
         Assert(!HotkeyManager.TryParse("Ctrl+Alt", out _, out _), "mods-only invalid");
         Assert(!HotkeyManager.TryParse("Ctrl+WeirdKey", out _, out _), "unknown key invalid");
@@ -207,77 +210,90 @@ internal static class Program
         }
     }
 
+    private sealed class ScreenshotBackend : ISettingsBackend
+    {
+        public AppConfig Config { get; }
+        public event Action? StateChanged { add { } remove { } }
+        private readonly DaemonSnapshot _snap;
+        public ScreenshotBackend(AppConfig cfg, DaemonSnapshot snap) { Config = cfg; _snap = snap; }
+        public DaemonSnapshot GetSnapshot() => _snap;
+        public void SaveAndApplyConfig() { }
+        public void AddZone(DimZone zone) => Config.Zones.Items.Add(zone);
+        public void ExecuteAction(TrayAction action) { }
+        public void PanicRestore() { }
+        public bool SetMonitorBrightness(int index, int percent) => true;
+        public void Dispose() { }
+    }
+
     private static int CaptureScreenshots(string outDir)
     {
         Directory.CreateDirectory(outDir);
-        var cfgBackup = File.Exists(Storage.ConfigPath) ? File.ReadAllText(Storage.ConfigPath) : null;
-        try
+        var demoCfg = new AppConfig
         {
-            var demoCfg = new AppConfig
+            Enabled = true,
+            DesktopIcons = new() { Mode = "idle", IdleSeconds = 30 },
+            Taskbar = new() { Mode = "aggressive" },
+            IdleDim = new() { Enabled = true, DimAfterSeconds = 120, DimOpacity = 0.62, BlackoutAfterSeconds = 300 },
+            FocusDim = new() { Enabled = false, Opacity = 0.48 },
+            Ddc = new() { StepPercent = 10, IdleBrightness = 10 },
+            Zones = new()
             {
                 Enabled = true,
-                DesktopIcons = new() { Mode = "idle", IdleSeconds = 30 },
-                Taskbar = new() { Mode = "off" }, // Keep test harmless to real desktop!
-                IdleDim = new() { Enabled = false, DimAfterSeconds = 120, DimOpacity = 0.62, BlackoutAfterSeconds = 300 },
-                FocusDim = new() { Enabled = false, Opacity = 0.48 },
-                Zones = new()
-                {
-                    Enabled = false,
-                    Items =
-                    [
-                        new DimZone { Name = "Horní lišta prohlížeče", MonitorDevice = @"\\.\DISPLAY1", X = 0, Y = 0, W = 3440, H = 112, Opacity = 0.72, Enabled = true },
-                        new DimZone { Name = "Levý panel Discord", MonitorDevice = @"\\.\DISPLAY1", X = 0, Y = 112, W = 280, H = 1280, Opacity = 0.64, Enabled = true },
-                    ],
-                },
-            };
-            demoCfg.Save();
-
-            using var host = new DaemonHost();
-            var win = new SettingsWindow(host, () => { }, () => { });
-            win.Width = 980;
-            win.Height = 720;
-            win.ShowActivated = false;
-            win.Left = -10000; win.Top = -10000;
-            win.Show();
-            // Switch displayed config values to realistic showcase without activating overlays
-            host.Config.Taskbar.Mode = "aggressive";
-            host.Config.IdleDim.Enabled = true;
-            host.Config.Zones.Enabled = true;
-
-            foreach (var (tab, file) in new[]
-            {
-                ("overview", "overview.png"),
-                ("desktop", "desktop.png"),
-                ("dimming", "dimming.png"),
-                ("zones", "zones.png"),
-                ("monitors", "monitors.png"),
-                ("system", "system.png"),
-            })
-            {
-                win.SelectTabForCapture(tab);
-                win.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
-                win.UpdateLayout();
-
-                if (win.Content is FrameworkElement fe)
-                {
-                    int w = Math.Max(1, (int)Math.Round(fe.ActualWidth));
-                    int h = Math.Max(1, (int)Math.Round(fe.ActualHeight));
-                    var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
-                    rtb.Render(fe);
-                    var enc = new PngBitmapEncoder();
-                    enc.Frames.Add(BitmapFrame.Create(rtb));
-                    using var fs = File.Create(Path.Combine(outDir, file));
-                    enc.Save(fs);
-                }
-            }
-            win.Close();
-            Console.WriteLine($"Captured 6 screenshots to {outDir}");
-            return 0;
-        }
-        finally
+                Items =
+                [
+                    new DimZone { Name = "Horní lišta prohlížeče", MonitorDevice = @"\\.\DISPLAY1", X = 0, Y = 0, W = 3440, H = 112, Opacity = 0.72, Enabled = true },
+                    new DimZone { Name = "Levý panel Discord", MonitorDevice = @"\\.\DISPLAY1", X = 0, Y = 112, W = 280, H = 1280, Opacity = 0.64, Enabled = true },
+                ],
+            },
+        };
+        var mons = MonitorService.EnumerateMonitors(includeDdc: true);
+        var snap = new DaemonSnapshot
         {
-            if (cfgBackup is not null) File.WriteAllText(Storage.ConfigPath, cfgBackup);
-            else if (File.Exists(Storage.ConfigPath)) File.Delete(Storage.ConfigPath);
+            Enabled = true,
+            TaskbarMode = "aggressive",
+            ZonesEnabled = true,
+            ZonesCount = 2,
+            IdleSeconds = 2,
+            SessionActiveS = 1800,
+            ReminderLimitS = 14400,
+            SessionProgress = 1800.0 / 14400.0,
+            TodayActiveS = 300,
+            Monitors = mons,
+            RegisteredHotkeys = demoCfg.Hotkeys.AsDictionary(),
+        };
+        using var backend = new ScreenshotBackend(demoCfg, snap);
+        var win = new SettingsWindow(backend, () => { }, () => { })
+        {
+            Width = 980, Height = 720, ShowActivated = false, Left = -10000, Top = -10000,
+        };
+        win.Show();
+        foreach (var (tab, file) in new[]
+        {
+            ("overview", "overview.png"),
+            ("desktop", "desktop.png"),
+            ("dimming", "dimming.png"),
+            ("zones", "zones.png"),
+            ("monitors", "monitors.png"),
+            ("system", "system.png"),
+        })
+        {
+            win.SelectTabForCapture(tab);
+            win.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+            win.UpdateLayout();
+            if (win.Content is FrameworkElement fe)
+            {
+                int w = Math.Max(1, (int)Math.Round(fe.ActualWidth));
+                int h = Math.Max(1, (int)Math.Round(fe.ActualHeight));
+                var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                rtb.Render(fe);
+                var enc = new PngBitmapEncoder();
+                enc.Frames.Add(BitmapFrame.Create(rtb));
+                using var fs = File.Create(Path.Combine(outDir, file));
+                enc.Save(fs);
+            }
         }
+        win.Close();
+        Console.WriteLine($"Captured 6 screenshots to {outDir}");
+        return 0;
     }
 }

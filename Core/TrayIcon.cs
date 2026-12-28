@@ -21,6 +21,9 @@ public enum TrayAction
     Pause60m = 13,
     Resume = 14,
     PanicRestore = 15,
+    BrightnessUp = 16,
+    BrightnessDown = 17,
+    BrightnessPresetBase = 200, // 200..300 => exact brightness percent 0..100
     Exit = 99,
 }
 
@@ -102,9 +105,37 @@ public sealed class TrayIcon : IDisposable
         var menu = Win32.CreatePopupMenu();
         var tbSub = Win32.CreatePopupMenu();
         var pauseSub = Win32.CreatePopupMenu();
+        var brSub = Win32.CreatePopupMenu();
         try
         {
             Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.OpenSettings, "Otevřít nastavení\tCtrl+Alt+S");
+
+            var ddcMons = snap.Monitors.Where(m => m.DdcSupported).ToList();
+            if (ddcMons.Count > 0)
+            {
+                var targetMon = cfg.TargetMonitors.Count > 0
+                    ? ddcMons.FirstOrDefault(m => cfg.TargetMonitors.Contains(m.Device, StringComparer.OrdinalIgnoreCase)) ?? ddcMons[0]
+                    : ddcMons[0];
+                int? curBr = targetMon.Brightness;
+                int step = Math.Clamp(cfg.Ddc.StepPercent, 1, 50);
+                string upHk = string.IsNullOrWhiteSpace(cfg.Hotkeys.BrightnessUp) ? "" : $"\t{cfg.Hotkeys.BrightnessUp}";
+                string dnHk = string.IsNullOrWhiteSpace(cfg.Hotkeys.BrightnessDown) ? "" : $"\t{cfg.Hotkeys.BrightnessDown}";
+                Win32.AppendMenuW(brSub, Win32.MF_STRING, (nuint)TrayAction.BrightnessUp, $"Zvýšit o +{step} %{upHk}");
+                Win32.AppendMenuW(brSub, Win32.MF_STRING, (nuint)TrayAction.BrightnessDown, $"Snížit o −{step} %{dnHk}");
+                Win32.AppendMenuW(brSub, Win32.MF_SEPARATOR, 0, null);
+                for (int p = 100; p >= 0; p -= 10)
+                {
+                    bool isCur = curBr.HasValue && Math.Abs(curBr.Value - p) <= 2;
+                    Win32.AppendMenuW(brSub, Checked(isCur), (nuint)((int)TrayAction.BrightnessPresetBase + p), $"{p} %");
+                }
+                string brTitle = curBr.HasValue ? $"Jas monitoru ({curBr.Value} %)" : "Jas monitoru";
+                Win32.AppendMenuW(menu, Win32.MF_POPUP, (nuint)brSub, brTitle);
+            }
+            else
+            {
+                Win32.AppendMenuW(menu, Win32.MF_STRING | Win32.MF_GRAYED, 0, "Jas monitoru (DDC/CI nedostupné)");
+            }
+
             Win32.AppendMenuW(menu, Win32.MF_SEPARATOR, 0, null);
             Win32.AppendMenuW(menu, Checked(snap.Blackout), (nuint)TrayAction.ToggleBlackout, "Blackout OLED nyní\tCtrl+Alt+B");
             Win32.AppendMenuW(menu, Checked(snap.IconsHidden), (nuint)TrayAction.ToggleIcons, "Skrýt ikony na ploše\tCtrl+Alt+I");
@@ -143,10 +174,13 @@ public sealed class TrayIcon : IDisposable
             Win32.SetForegroundWindow(_hwnd);
             int cmd = Win32.TrackPopupMenu(menu, Win32.TPM_RIGHTBUTTON | Win32.TPM_RETURNCMD | Win32.TPM_NONOTIFY, pt.X, pt.Y, 0, _hwnd, 0);
             Win32.PostMessageW(_hwnd, 0, 0, 0);
+            if (cmd >= (int)TrayAction.BrightnessPresetBase && cmd <= (int)TrayAction.BrightnessPresetBase + 100)
+                return (TrayAction)cmd;
             return Enum.IsDefined(typeof(TrayAction), cmd) ? (TrayAction)cmd : TrayAction.None;
         }
         finally
         {
+            Win32.DestroyMenu(brSub);
             Win32.DestroyMenu(tbSub);
             Win32.DestroyMenu(pauseSub);
             Win32.DestroyMenu(menu);

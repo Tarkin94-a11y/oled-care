@@ -116,7 +116,7 @@ public sealed class DaemonHost : IDisposable
     private void UpdateTimerInterval()
     {
         bool needFast = Config.Enabled && !IsPaused()
-            && (Config.Taskbar.Mode == "aggressive" || _blackoutActive || Config.FocusDim.Enabled);
+            && (Config.Taskbar.Mode == "aggressive" || _blackoutActive || Config.FocusDim.Enabled || _overlays.IsOsdVisible);
         uint want = needFast ? FastIntervalMs : SlowIntervalMs;
         if (want != _activeTimerMs && _hwnd != 0)
         {
@@ -195,16 +195,71 @@ public sealed class DaemonHost : IDisposable
     {
         if (index < 0 || index >= _monitors.Count) return false;
         var mon = _monitors[index];
-        if (mon.Brightness.HasValue) _recovery.RecordBrightnessOnce(mon.Device, mon.Brightness.Value);
-        bool ok = DdcService.SetBrightness(mon.HMonitor, percent);
+        int pct = Math.Clamp(percent, 0, 100);
+        bool ok = DdcService.SetBrightness(mon.HMonitor, pct);
         if (ok)
         {
-            var refreshed = DdcService.GetBrightness(mon.HMonitor);
-            mon.DdcSupported = refreshed.Supported;
-            mon.Brightness = refreshed.Current;
+            mon.Brightness = pct;
+            _overlays.ShowBrightnessOsd(mon, pct, NowS());
+            UpdateTimerInterval();
+            UpdateTooltip();
             RaiseChanged();
         }
         return ok;
+    }
+
+    public void AdjustTargetBrightness(int delta)
+    {
+        var targets = TargetMonitors();
+        MonitorInfo? lastShown = null;
+        int lastVal = 0;
+        foreach (var mon in targets)
+        {
+            if (!mon.DdcSupported) continue;
+            if (!mon.Brightness.HasValue)
+            {
+                var read = DdcService.GetBrightness(mon.HMonitor);
+                mon.DdcSupported = read.Supported;
+                mon.Brightness = read.Current;
+            }
+            if (!mon.Brightness.HasValue) continue;
+            int next = Math.Clamp(mon.Brightness.Value + delta, 0, 100);
+            if (DdcService.SetBrightness(mon.HMonitor, next))
+            {
+                mon.Brightness = next;
+                lastShown = mon;
+                lastVal = next;
+            }
+        }
+        if (lastShown is not null)
+        {
+            _overlays.ShowBrightnessOsd(lastShown, lastVal, NowS());
+            UpdateTimerInterval();
+        }
+        else
+        {
+            _tray.Notify("OLED Care — Jas", "Žádný cílový monitor nepodporuje DDC/CI.");
+        }
+    }
+
+    public void SetTargetBrightness(int percent)
+    {
+        int pct = Math.Clamp(percent, 0, 100);
+        MonitorInfo? lastShown = null;
+        foreach (var mon in TargetMonitors())
+        {
+            if (!mon.DdcSupported) continue;
+            if (DdcService.SetBrightness(mon.HMonitor, pct))
+            {
+                mon.Brightness = pct;
+                lastShown = mon;
+            }
+        }
+        if (lastShown is not null)
+        {
+            _overlays.ShowBrightnessOsd(lastShown, pct, NowS());
+            UpdateTimerInterval();
+        }
     }
 
     public void RefreshMonitors()
@@ -324,9 +379,20 @@ public sealed class DaemonHost : IDisposable
             case TrayAction.PanicRestore:
                 PanicRestore();
                 break;
+            case TrayAction.BrightnessUp:
+                AdjustTargetBrightness(Math.Clamp(Config.Ddc.StepPercent, 1, 50));
+                break;
+            case TrayAction.BrightnessDown:
+                AdjustTargetBrightness(-Math.Clamp(Config.Ddc.StepPercent, 1, 50));
+                break;
             case TrayAction.Exit:
                 ExitRequested?.Invoke();
                 return;
+            default:
+                int raw = (int)action;
+                if (raw >= (int)TrayAction.BrightnessPresetBase && raw <= (int)TrayAction.BrightnessPresetBase + 100)
+                    SetTargetBrightness(raw - (int)TrayAction.BrightnessPresetBase);
+                break;
         }
         UpdateTimerInterval();
         UpdateTooltip();
@@ -479,6 +545,7 @@ public sealed class DaemonHost : IDisposable
         _lastTickS = now;
 
         bool locked = Win32.IsWorkstationLocked();
+        _overlays.UpdateOsd(now);
         bool paused = IsPaused();
         if (!Config.Enabled || paused)
         {
@@ -486,6 +553,7 @@ public sealed class DaemonHost : IDisposable
             _idleDimActive = false;
             _overlays.HideAll();
             _taskbar.Update(now, Win32.GetCursorPos(), _monitors, null, Config.Taskbar, false, paused: true);
+            UpdateTimerInterval();
             return;
         }
 
@@ -557,6 +625,7 @@ public sealed class DaemonHost : IDisposable
         if (++_statusDivider >= (_activeTimerMs <= FastIntervalMs ? 8 : 2))
         {
             _statusDivider = 0;
+            UpdateTimerInterval();
             UpdateTooltip();
             if (Win32.FindWindowW(null, "OLED Care — Nastavení") != 0) WriteStatusFile();
             RaiseChanged();
@@ -570,7 +639,9 @@ public sealed class DaemonHost : IDisposable
             : _idleDimActive ? "Stmíváno"
             : Config.Enabled ? "Aktivní" : "Vypnuto";
         int sm = (int)(_hygiene.SessionActiveS / 60);
-        _tray.UpdateTooltip($"OLED Care — {state} | Relace {sm / 60}h {sm % 60:02d}m");
+        var brMon = TargetMonitors().FirstOrDefault(m => m.DdcSupported && m.Brightness.HasValue);
+        string brPart = brMon is not null ? $" | Jas {brMon.Brightness} %" : "";
+        _tray.UpdateTooltip($"OLED Care — {state}{brPart} | Relace {sm / 60}h {sm % 60:02d}m");
     }
 
     private void RaiseChanged() => StateChanged?.Invoke();
@@ -592,6 +663,8 @@ public sealed class DaemonHost : IDisposable
                 case "cycle_taskbar": CycleTaskbar(); break;
                 case "toggle_focus_dim": ExecuteAction(TrayAction.ToggleFocusDim); break;
                 case "toggle_zones": ExecuteAction(TrayAction.ToggleZones); break;
+                case "brightness_up": ExecuteAction(TrayAction.BrightnessUp); break;
+                case "brightness_down": ExecuteAction(TrayAction.BrightnessDown); break;
                 case "open_settings": OpenSettingsRequested?.Invoke(); break;
                 case "panic_restore": ExecuteAction(TrayAction.PanicRestore); break;
             }
@@ -624,8 +697,10 @@ public sealed class DaemonHost : IDisposable
         }
         if (msg == Win32.WM_ACTION)
         {
-            if (Enum.IsDefined(typeof(TrayAction), (int)wParam))
-                ExecuteAction((TrayAction)(int)wParam);
+            int code = (int)wParam;
+            if ((code >= (int)TrayAction.BrightnessPresetBase && code <= (int)TrayAction.BrightnessPresetBase + 100)
+                || Enum.IsDefined(typeof(TrayAction), code))
+                ExecuteAction((TrayAction)code);
             return 0;
         }
         if (msg == Win32.WM_SET_BRIGHTNESS)
