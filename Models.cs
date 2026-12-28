@@ -5,6 +5,7 @@ namespace OledCare;
 public sealed class AppConfig
 {
     [JsonPropertyName("version")] public int Version { get; set; } = 1;
+    [JsonPropertyName("language")] public string Language { get; set; } = "en";
     [JsonPropertyName("enabled")] public bool Enabled { get; set; } = true;
     [JsonPropertyName("target_monitors")] public List<string> TargetMonitors { get; set; } = new();
     [JsonPropertyName("desktop_icons")] public DesktopIconsConfig DesktopIcons { get; set; } = new();
@@ -39,6 +40,7 @@ public sealed class AppConfig
 
     public void Normalize()
     {
+        Language = Core.L.Normalize(Language);
         TargetMonitors ??= new();
         DesktopIcons ??= new();
         Taskbar ??= new();
@@ -81,7 +83,7 @@ public sealed class AppConfig
             .Select(z =>
             {
                 z.Id = string.IsNullOrWhiteSpace(z.Id) ? Guid.NewGuid().ToString("N")[..8] : z.Id;
-                z.Name = string.IsNullOrWhiteSpace(z.Name) ? "Zóna" : z.Name.Trim();
+                z.Name = string.IsNullOrWhiteSpace(z.Name) ? Core.L.T("Zone", "Zóna") : z.Name.Trim();
                 z.W = Math.Clamp(z.W, 4, 16384);
                 z.H = Math.Clamp(z.H, 4, 16384);
                 z.Opacity = Math.Round(Math.Clamp(z.Opacity, 0.05, 1.0), 2);
@@ -110,7 +112,7 @@ public sealed class AppConfig
         {
             "browser_top" => new DimZone
             {
-                Name = "Horní lišta prohlížeče",
+                Name = Core.L.T("Browser top bar", "Horní lišta prohlížeče"),
                 MonitorDevice = mon.Device,
                 X = mon.X, Y = mon.Y, W = mon.W,
                 H = Math.Min(116, Math.Max(72, (int)(mon.H * 0.08))),
@@ -118,7 +120,7 @@ public sealed class AppConfig
             },
             "left_sidebar" => new DimZone
             {
-                Name = "Levý boční panel",
+                Name = Core.L.T("Left sidebar", "Levý boční panel"),
                 MonitorDevice = mon.Device,
                 X = mon.X, Y = mon.Y,
                 W = Math.Min(300, Math.Max(180, (int)(mon.W * 0.12))),
@@ -126,7 +128,7 @@ public sealed class AppConfig
             },
             "right_sidebar" => new DimZone
             {
-                Name = "Pravý boční panel",
+                Name = Core.L.T("Right sidebar", "Pravý boční panel"),
                 MonitorDevice = mon.Device,
                 X = mon.X + mon.W - Math.Min(300, Math.Max(180, (int)(mon.W * 0.12))),
                 Y = mon.Y,
@@ -135,7 +137,7 @@ public sealed class AppConfig
             },
             _ => new DimZone
             {
-                Name = "Spodní pruh",
+                Name = Core.L.T("Bottom strip", "Spodní pruh"),
                 MonitorDevice = mon.Device,
                 X = mon.X, Y = mon.Y + mon.H - 56, W = mon.W, H = 56,
                 Opacity = 0.75, Enabled = true,
@@ -212,7 +214,7 @@ public sealed class ZonesConfig
 public sealed class DimZone
 {
     [JsonPropertyName("id")] public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
-    [JsonPropertyName("name")] public string Name { get; set; } = "Zóna";
+    [JsonPropertyName("name")] public string Name { get; set; } = "Zone";
     [JsonPropertyName("monitor_device")] public string MonitorDevice { get; set; } = "";
     [JsonPropertyName("x")] public int X { get; set; }
     [JsonPropertyName("y")] public int Y { get; set; }

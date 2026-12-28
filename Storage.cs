@@ -8,6 +8,7 @@ public static class Storage
     public const string AppName = "OledCare";
     public const string DaemonWindowClass = "OledCareNativeDaemonWindow";
     public const string DaemonWindowTitle = "OledCareNativeDaemon";
+    public const string SettingsWindowTitle = "OLED Care — Settings";
     public const string SingleInstanceMutex = @"Local\OledCare_SingleInstance_v1";
 
     public static readonly string DataDir = ResolveDataDir();

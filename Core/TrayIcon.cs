@@ -68,7 +68,7 @@ public sealed class TrayIcon : IDisposable
         szInfoTitle = "",
     };
 
-    public void Add(string tooltip = "OLED Care — Aktivní")
+    public void Add(string tooltip = "OLED Care — Active")
     {
         var nid = MakeData();
         nid.uFlags = Win32.NIF_MESSAGE | Win32.NIF_ICON | Win32.NIF_TIP;
@@ -108,7 +108,7 @@ public sealed class TrayIcon : IDisposable
         var brSub = Win32.CreatePopupMenu();
         try
         {
-            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.OpenSettings, "Otevřít nastavení\tCtrl+Alt+S");
+            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.OpenSettings, L.T("Open settings\tCtrl+Alt+S", "Otevřít nastavení\tCtrl+Alt+S"));
 
             var ddcMons = snap.Monitors.Where(m => m.DdcSupported).ToList();
             if (ddcMons.Count > 0)
@@ -120,55 +120,57 @@ public sealed class TrayIcon : IDisposable
                 int step = Math.Clamp(cfg.Ddc.StepPercent, 1, 50);
                 string upHk = string.IsNullOrWhiteSpace(cfg.Hotkeys.BrightnessUp) ? "" : $"\t{cfg.Hotkeys.BrightnessUp}";
                 string dnHk = string.IsNullOrWhiteSpace(cfg.Hotkeys.BrightnessDown) ? "" : $"\t{cfg.Hotkeys.BrightnessDown}";
-                Win32.AppendMenuW(brSub, Win32.MF_STRING, (nuint)TrayAction.BrightnessUp, $"Zvýšit o +{step} %{upHk}");
-                Win32.AppendMenuW(brSub, Win32.MF_STRING, (nuint)TrayAction.BrightnessDown, $"Snížit o −{step} %{dnHk}");
+                Win32.AppendMenuW(brSub, Win32.MF_STRING, (nuint)TrayAction.BrightnessUp, L.T($"Increase +{step} %{upHk}", $"Zvýšit o +{step} %{upHk}"));
+                Win32.AppendMenuW(brSub, Win32.MF_STRING, (nuint)TrayAction.BrightnessDown, L.T($"Decrease −{step} %{dnHk}", $"Snížit o −{step} %{dnHk}"));
                 Win32.AppendMenuW(brSub, Win32.MF_SEPARATOR, 0, null);
                 for (int p = 100; p >= 0; p -= 10)
                 {
                     bool isCur = curBr.HasValue && Math.Abs(curBr.Value - p) <= 2;
                     Win32.AppendMenuW(brSub, Checked(isCur), (nuint)((int)TrayAction.BrightnessPresetBase + p), $"{p} %");
                 }
-                string brTitle = curBr.HasValue ? $"Jas monitoru ({curBr.Value} %)" : "Jas monitoru";
+                string brTitle = curBr.HasValue
+                    ? L.T($"Monitor brightness ({curBr.Value} %)", $"Jas monitoru ({curBr.Value} %)")
+                    : L.T("Monitor brightness", "Jas monitoru");
                 Win32.AppendMenuW(menu, Win32.MF_POPUP, (nuint)brSub, brTitle);
             }
             else
             {
-                Win32.AppendMenuW(menu, Win32.MF_STRING | Win32.MF_GRAYED, 0, "Jas monitoru (DDC/CI nedostupné)");
+                Win32.AppendMenuW(menu, Win32.MF_STRING | Win32.MF_GRAYED, 0, L.T("Monitor brightness (DDC/CI unavailable)", "Jas monitoru (DDC/CI nedostupné)"));
             }
 
             Win32.AppendMenuW(menu, Win32.MF_SEPARATOR, 0, null);
-            Win32.AppendMenuW(menu, Checked(snap.Blackout), (nuint)TrayAction.ToggleBlackout, "Blackout OLED nyní\tCtrl+Alt+B");
-            Win32.AppendMenuW(menu, Checked(snap.IconsHidden), (nuint)TrayAction.ToggleIcons, "Skrýt ikony na ploše\tCtrl+Alt+I");
+            Win32.AppendMenuW(menu, Checked(snap.Blackout), (nuint)TrayAction.ToggleBlackout, L.T("Blackout OLED now\tCtrl+Alt+B", "Blackout OLED nyní\tCtrl+Alt+B"));
+            Win32.AppendMenuW(menu, Checked(snap.IconsHidden), (nuint)TrayAction.ToggleIcons, L.T("Hide desktop icons\tCtrl+Alt+I", "Skrýt ikony na ploše\tCtrl+Alt+I"));
 
-            Win32.AppendMenuW(tbSub, Checked(cfg.Taskbar.Mode == "off"), (nuint)TrayAction.TaskbarOff, "Vypnuto (výchozí Windows)");
-            Win32.AppendMenuW(tbSub, Checked(cfg.Taskbar.Mode == "native"), (nuint)TrayAction.TaskbarNative, "Nativní auto-hide");
-            Win32.AppendMenuW(tbSub, Checked(cfg.Taskbar.Mode == "aggressive"), (nuint)TrayAction.TaskbarAggressive, "Agresivní skrytí (bez linky)");
-            Win32.AppendMenuW(menu, Win32.MF_POPUP, (nuint)tbSub, "Hlavní panel (taskbar)");
+            Win32.AppendMenuW(tbSub, Checked(cfg.Taskbar.Mode == "off"), (nuint)TrayAction.TaskbarOff, L.T("Off (Windows default)", "Vypnuto (výchozí Windows)"));
+            Win32.AppendMenuW(tbSub, Checked(cfg.Taskbar.Mode == "native"), (nuint)TrayAction.TaskbarNative, L.T("Native auto-hide", "Nativní auto-hide"));
+            Win32.AppendMenuW(tbSub, Checked(cfg.Taskbar.Mode == "aggressive"), (nuint)TrayAction.TaskbarAggressive, L.T("Aggressive hide (no sliver)", "Agresivní skrytí (bez linky)"));
+            Win32.AppendMenuW(menu, Win32.MF_POPUP, (nuint)tbSub, L.T("Taskbar", "Hlavní panel (taskbar)"));
 
-            Win32.AppendMenuW(menu, Checked(cfg.FocusDim.Enabled), (nuint)TrayAction.ToggleFocusDim, "Focus Dimmer\tCtrl+Alt+D");
-            Win32.AppendMenuW(menu, Checked(cfg.Zones.Enabled), (nuint)TrayAction.ToggleZones, "Ztmavovací zóny\tCtrl+Alt+Z");
-            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.PickZone, "Přidat zónu výběrem na obrazovce…");
-            Win32.AppendMenuW(menu, Checked(cfg.Wallpaper.BlackEnabled), (nuint)TrayAction.ToggleWallpaper, "Čistě černá tapeta");
+            Win32.AppendMenuW(menu, Checked(cfg.FocusDim.Enabled), (nuint)TrayAction.ToggleFocusDim, L.T("Focus Dimmer\tCtrl+Alt+D", "Focus Dimmer\tCtrl+Alt+D"));
+            Win32.AppendMenuW(menu, Checked(cfg.Zones.Enabled), (nuint)TrayAction.ToggleZones, L.T("Dim zones\tCtrl+Alt+Z", "Ztmavovací zóny\tCtrl+Alt+Z"));
+            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.PickZone, L.T("Add zone by dragging on screen…", "Přidat zónu výběrem na obrazovce…"));
+            Win32.AppendMenuW(menu, Checked(cfg.Wallpaper.BlackEnabled), (nuint)TrayAction.ToggleWallpaper, L.T("Pure black wallpaper", "Čistě černá tapeta"));
 
             Win32.AppendMenuW(menu, Win32.MF_SEPARATOR, 0, null);
             int sessMin = (int)(snap.SessionActiveS / 60);
-            Win32.AppendMenuW(menu, Win32.MF_STRING | Win32.MF_GRAYED, 0, $"Aktivní relace: {sessMin / 60}h {sessMin % 60:00}m");
-            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.ResetSession, "Vynulovat časovač Pixel Refresh");
+            Win32.AppendMenuW(menu, Win32.MF_STRING | Win32.MF_GRAYED, 0, L.T($"Active session: {sessMin / 60}h {sessMin % 60:00}m", $"Aktivní relace: {sessMin / 60}h {sessMin % 60:00}m"));
+            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.ResetSession, L.T("Reset Pixel Refresh timer", "Vynulovat časovač Pixel Refresh"));
 
             if (snap.Paused)
             {
-                Win32.AppendMenuW(menu, Checked(true), (nuint)TrayAction.Resume, "Pokračovat v ochraně");
+                Win32.AppendMenuW(menu, Checked(true), (nuint)TrayAction.Resume, L.T("Resume protection", "Pokračovat v ochraně"));
             }
             else
             {
-                Win32.AppendMenuW(pauseSub, Win32.MF_STRING, (nuint)TrayAction.Pause15m, "Na 15 minut");
-                Win32.AppendMenuW(pauseSub, Win32.MF_STRING, (nuint)TrayAction.Pause60m, "Na 1 hodinu");
-                Win32.AppendMenuW(menu, Win32.MF_POPUP, (nuint)pauseSub, "Pozastavit ochranu");
+                Win32.AppendMenuW(pauseSub, Win32.MF_STRING, (nuint)TrayAction.Pause15m, L.T("For 15 minutes", "Na 15 minut"));
+                Win32.AppendMenuW(pauseSub, Win32.MF_STRING, (nuint)TrayAction.Pause60m, L.T("For 1 hour", "Na 1 hodinu"));
+                Win32.AppendMenuW(menu, Win32.MF_POPUP, (nuint)pauseSub, L.T("Pause protection", "Pozastavit ochranu"));
             }
 
             Win32.AppendMenuW(menu, Win32.MF_SEPARATOR, 0, null);
-            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.PanicRestore, "Obnovit vše (Panic)\tCtrl+Alt+Shift+R");
-            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.Exit, "Ukončit a obnovit vše");
+            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.PanicRestore, L.T("Restore all (Panic)\tCtrl+Alt+Shift+R", "Obnovit vše (Panic)\tCtrl+Alt+Shift+R"));
+            Win32.AppendMenuW(menu, Win32.MF_STRING, (nuint)TrayAction.Exit, L.T("Exit and restore all", "Ukončit a obnovit vše"));
 
             var pt = Win32.GetCursorPos();
             Win32.SetForegroundWindow(_hwnd);

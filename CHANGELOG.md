@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.3 — 2026-12-28
+- **English default & instant EN/CS language switcher:**
+  - The entire application — Settings UI, every hover tooltip, tray menu, brightness OSD (`Brightness: XX %`), blackout clock subtitle, Zone Picker, hotkey errors, notifications, and `--restore` dialog — now defaults to **English (`"en"`)**.
+  - Added a live **Language / Jazyk** selector (`English` / `Čeština`) under *Hotkeys & System* so users can switch between English and Czech instantly without restarting.
+  - Updated all repository screenshots in `assets/screenshots/v1.0/` to English.
+  - Fixed Czech tray tooltip format specifier (`:02d` → `:00`).
+  - Added `TestLocalization` check to `tests/OledCare.Tests`.
+
 ## v1.0.2 — 2026-12-28
 - **Brightness hotkeys & instant tray control:**
   - Added global DDC/CI hardware brightness hotkeys: `Ctrl+Alt+Up` (increase) and `Ctrl+Alt+Down` (decrease) with configurable step size (`1–50 %`, default `10 %`) in Settings → *Monitory & Jas*.

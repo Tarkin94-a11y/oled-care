@@ -61,7 +61,9 @@ public sealed class RecoveryService
         {
             bool targetVis = rec.State.DesktopIconsVisible ?? true;
             DesktopIcons.SetVisible(targetVis);
-            actions.Add(targetVis ? "Ikony na ploše zobrazeny" : "Ikony vráceny do původního (skrytého) stavu");
+            actions.Add(targetVis
+                ? L.T("Desktop icons shown", "Ikony na ploše zobrazeny")
+                : L.T("Desktop icons restored to previous (hidden) state", "Ikony vráceny do původního (skrytého) stavu"));
         }
         catch (Exception ex) { Storage.Log("WARN", $"Restore icons: {ex.Message}"); }
 
@@ -70,7 +72,7 @@ public sealed class RecoveryService
             TaskbarController.ShowAllTaskbars();
             if (rec.State.TaskbarAppbarState.HasValue)
                 TaskbarController.SetAppBarState(rec.State.TaskbarAppbarState.Value);
-            actions.Add("Hlavní panel (taskbar) obnoven");
+            actions.Add(L.T("Taskbar restored", "Hlavní panel (taskbar) obnoven"));
         }
         catch (Exception ex) { Storage.Log("WARN", $"Restore taskbar: {ex.Message}"); }
 
@@ -79,7 +81,7 @@ public sealed class RecoveryService
             try
             {
                 WallpaperService.SetWallpaperPath(rec.State.OriginalWallpaper);
-                actions.Add("Původní tapeta obnovena");
+                actions.Add(L.T("Original wallpaper restored", "Původní tapeta obnovena"));
             }
             catch (Exception ex) { Storage.Log("WARN", $"Restore wallpaper: {ex.Message}"); }
         }
@@ -93,7 +95,7 @@ public sealed class RecoveryService
                 var mon = mons.FirstOrDefault(m => m.Device.Equals(dev, StringComparison.OrdinalIgnoreCase));
                 if (mon is not null && DdcService.SetBrightness(mon.HMonitor, val)) restored++;
             }
-            if (restored > 0) actions.Add($"Jas DDC/CI obnoven na {restored} monitoru/ech");
+            if (restored > 0) actions.Add(L.T($"DDC/CI brightness restored on {restored} monitor(s)", $"Jas DDC/CI obnoven na {restored} monitoru/ech"));
         }
 
         rec.ClearAll();

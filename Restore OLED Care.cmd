@@ -6,6 +6,6 @@ if exist "%~dp0OledCare.exe" (
 ) else if exist "%~dp0publish\OledCare.exe" (
     "%~dp0publish\OledCare.exe" --restore
 ) else (
-    echo OledCare.exe nebyl nalezen.
+    echo OledCare.exe was not found.
     pause
 )

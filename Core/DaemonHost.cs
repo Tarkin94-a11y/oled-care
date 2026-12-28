@@ -49,6 +49,7 @@ public sealed class DaemonHost : IDisposable
     public DaemonHost()
     {
         Config = AppConfig.Load();
+        L.Current = Config.Language;
         _recovery = new RecoveryService();
         if (_recovery.IsDirty)
         {
@@ -80,7 +81,7 @@ public sealed class DaemonHost : IDisposable
         UpdateTimerInterval();
 
         var names = string.Join(", ", _monitors.Take(2).Select(m => m.FriendlyName));
-        _tray.Notify("OLED Care spuštěn", $"Ochrana aktivní ({names}). Pravým klikem otevřeš menu.");
+        _tray.Notify(L.T("OLED Care started", "OLED Care spuštěn"), L.T($"Protection active ({names}). Right-click the tray icon for menu.", $"Ochrana aktivní ({names}). Pravým klikem otevřeš menu."));
         TrimWorkingSet();
     }
 
@@ -144,7 +145,7 @@ public sealed class DaemonHost : IDisposable
         _hwnd = Win32.CreateWindowExW(
             0, Storage.DaemonWindowClass, Storage.DaemonWindowTitle, Win32.WS_POPUP,
             0, 0, 0, 0, 0, 0, wc.hInstance, 0);
-        if (_hwnd == 0) throw new InvalidOperationException("Nepodařilo se vytvořit skryté okno služby.");
+        if (_hwnd == 0) throw new InvalidOperationException("Failed to create hidden daemon message window.");
     }
 
     public DaemonSnapshot GetSnapshot()
@@ -188,7 +189,7 @@ public sealed class DaemonHost : IDisposable
         Config.Zones.Items.Add(zone);
         Config.Zones.Enabled = true;
         SaveAndApplyConfig();
-        _tray.Notify("OLED Care", $"Přidána ztmavovací zóna ({zone.W}×{zone.H} px).");
+        _tray.Notify("OLED Care", L.T($"Added dim zone ({zone.W}×{zone.H} px).", $"Přidána ztmavovací zóna ({zone.W}×{zone.H} px)."));
     }
 
     public bool SetMonitorBrightness(int index, int percent)
@@ -238,7 +239,7 @@ public sealed class DaemonHost : IDisposable
         }
         else
         {
-            _tray.Notify("OLED Care — Jas", "Žádný cílový monitor nepodporuje DDC/CI.");
+            _tray.Notify(L.T("OLED Care — Brightness", "OLED Care — Jas"), L.T("No target monitor supports DDC/CI.", "Žádný cílový monitor nepodporuje DDC/CI."));
         }
     }
 
@@ -273,6 +274,7 @@ public sealed class DaemonHost : IDisposable
 
     public void ApplyConfigSideEffects()
     {
+        L.Current = Config.Language;
         RebuildTargetCaches();
         if (!Config.Enabled || IsPaused())
         {
@@ -360,17 +362,17 @@ public sealed class DaemonHost : IDisposable
                 break;
             case TrayAction.ResetSession:
                 _hygiene.ResetSession(countRefresh: true);
-                _tray.Notify("OLED Care", "Časovač Pixel Refresh byl vynulován.");
+                _tray.Notify("OLED Care", L.T("Pixel Refresh timer reset.", "Časovač Pixel Refresh byl vynulován."));
                 break;
             case TrayAction.Pause15m:
                 _pausedUntilS = NowS() + 15 * 60;
                 ApplyConfigSideEffects();
-                _tray.Notify("OLED Care", "Ochrana pozastavena na 15 minut.");
+                _tray.Notify("OLED Care", L.T("Protection paused for 15 minutes.", "Ochrana pozastavena na 15 minut."));
                 break;
             case TrayAction.Pause60m:
                 _pausedUntilS = NowS() + 60 * 60;
                 ApplyConfigSideEffects();
-                _tray.Notify("OLED Care", "Ochrana pozastavena na 1 hodinu.");
+                _tray.Notify("OLED Care", L.T("Protection paused for 1 hour.", "Ochrana pozastavena na 1 hodinu."));
                 break;
             case TrayAction.Resume:
                 _pausedUntilS = 0;
@@ -416,8 +418,13 @@ public sealed class DaemonHost : IDisposable
             _ => "off",
         };
         SetTaskbarMode(next);
-        var label = next switch { "off" => "Vypnuto", "native" => "Nativní auto-hide", _ => "Agresivní skrytí" };
-        _tray.Notify("Hlavní panel", $"Režim: {label}");
+        var label = next switch
+        {
+            "off" => L.T("Off", "Vypnuto"),
+            "native" => L.T("Native auto-hide", "Nativní auto-hide"),
+            _ => L.T("Aggressive hide", "Agresivní skrytí"),
+        };
+        _tray.Notify(L.T("Taskbar", "Hlavní panel"), L.T($"Mode: {label}", $"Režim: {label}"));
         RaiseChanged();
     }
 
@@ -440,7 +447,7 @@ public sealed class DaemonHost : IDisposable
         DesktopIcons.SetVisible(true);
         WallpaperService.Restore(_recovery);
         RestoreDdcIfDropped();
-        _tray.Notify("OLED Care — Obnoveno", "Všechny prvky Windows byly vráceny do výchozího stavu.");
+        _tray.Notify(L.T("OLED Care — Restored", "OLED Care — Obnoveno"), L.T("All Windows elements have been restored to default.", "Všechny prvky Windows byly vráceny do výchozího stavu."));
         UpdateTooltip();
         RaiseChanged();
     }
@@ -619,7 +626,7 @@ public sealed class DaemonHost : IDisposable
         if (remind)
         {
             int mins = Config.Hygiene.ReminderMinutes;
-            _tray.Notify("OLED Care — Čas na Pixel Refresh", $"Displej svítí nepřetržitě {mins / 60} h {mins % 60:00} m. Zvaž krátkou pauzu nebo údržbu panelu.");
+            _tray.Notify(L.T("OLED Care — Time for Pixel Refresh", "OLED Care — Čas na Pixel Refresh"), L.T($"Display has been active continuously for {mins / 60} h {mins % 60:00} m. Consider a short break or panel maintenance.", $"Displej svítí nepřetržitě {mins / 60} h {mins % 60:00} m. Zvaž krátkou pauzu nebo údržbu panelu."));
         }
 
         if (++_statusDivider >= (_activeTimerMs <= FastIntervalMs ? 8 : 2))
@@ -627,21 +634,21 @@ public sealed class DaemonHost : IDisposable
             _statusDivider = 0;
             UpdateTimerInterval();
             UpdateTooltip();
-            if (Win32.FindWindowW(null, "OLED Care — Nastavení") != 0) WriteStatusFile();
+            if (Win32.FindWindowW(null, Storage.SettingsWindowTitle) != 0) WriteStatusFile();
             RaiseChanged();
         }
     }
 
     private void UpdateTooltip()
     {
-        string state = IsPaused() ? "Pozastaveno"
+        string state = IsPaused() ? L.T("Paused", "Pozastaveno")
             : _blackoutActive ? "Blackout"
-            : _idleDimActive ? "Stmíváno"
-            : Config.Enabled ? "Aktivní" : "Vypnuto";
+            : _idleDimActive ? L.T("Dimmed", "Stmíváno")
+            : Config.Enabled ? L.T("Active", "Aktivní") : L.T("Off", "Vypnuto");
         int sm = (int)(_hygiene.SessionActiveS / 60);
         var brMon = TargetMonitors().FirstOrDefault(m => m.DdcSupported && m.Brightness.HasValue);
-        string brPart = brMon is not null ? $" | Jas {brMon.Brightness} %" : "";
-        _tray.UpdateTooltip($"OLED Care — {state}{brPart} | Relace {sm / 60}h {sm % 60:02d}m");
+        string brPart = brMon is not null ? L.T($" | Brightness {brMon.Brightness} %", $" | Jas {brMon.Brightness} %") : "";
+        _tray.UpdateTooltip(L.T($"OLED Care — {state}{brPart} | Session {sm / 60}h {sm % 60:00}m", $"OLED Care — {state}{brPart} | Relace {sm / 60}h {sm % 60:00}m"));
     }
 
     private void RaiseChanged() => StateChanged?.Invoke();

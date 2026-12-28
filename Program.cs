@@ -8,7 +8,7 @@ namespace OledCare;
 
 public static class Program
 {
-    private const string SettingsWindowTitle = "OLED Care — Nastavení";
+    private const string SettingsWindowTitle = Storage.SettingsWindowTitle;
 
     [STAThread]
     public static int Main(string[] args)
@@ -166,10 +166,12 @@ public static class Program
                 Thread.Sleep(100);
             }
         }
+        var cfg = AppConfig.Load();
+        L.Current = cfg.Language;
         var actions = RecoveryService.RestoreFromDisk();
         MessageBox.Show(
             string.Join(Environment.NewLine, actions.Select(a => "• " + a)),
-            "OLED Care — Obnova dokončena",
+            L.T("OLED Care — Restore complete", "OLED Care — Obnova dokončena"),
             MessageBoxButton.OK,
             MessageBoxImage.Information);
         return 0;

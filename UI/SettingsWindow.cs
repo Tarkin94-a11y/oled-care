@@ -12,32 +12,50 @@ namespace OledCare.UI;
 
 public sealed class SettingsWindow : Window
 {
-    private static readonly (string Id, string Label, string IconPath, string Tip)[] NavItems =
+    private static string T(string en, string cs) => L.T(en, cs);
+
+    private static (string Id, string Label, string IconPath, string Tip)[] GetNavItems() =>
     [
-        ("overview", "Přehled", "M3 10 L10 3 L17 10 V17 H12 V12 H8 V17 H3 Z", "Přehled stavu ochrany, časovač Pixel Refresh, statistiky a rychlé akce."),
-        ("desktop", "Ikony & Lišta", "M2 4 H18 V14 H2 Z M6 17 H14 M10 14 V17", "Nastavení automatického skrývání ikon na ploše, hlavního panelu a černé tapety."),
-        ("dimming", "Stmívání & Focus", "M12 3 A7 7 0 1 0 17 14.5 A5.5 5.5 0 1 1 12 3 Z", "Postupné stmívání při nečinnosti, blackout s posuvnými hodinami a Focus Dimmer."),
-        ("zones", "Zóny", "M3 3 H10 V10 H3 Z M12 10 H17 V17 H12 Z M3 13 H9 V17 H3 Z", "Vlastní průsvitné ztmavovací obdélníky přes statické lišty, panely a HUDy."),
-        ("monitors", "Monitory & Jas", "M2 3 H18 V13 H2 Z M7 17 H13 M10 13 V17", "Výběr cílových OLED monitorů a hardwarové řízení jasu přes DDC/CI."),
-        ("system", "Zkratky & Systém", "M4 6 H16 M4 10 H16 M4 14 H10", "Globální klávesové zkratky, interval Pixel Refresh a automatické spuštění s Windows."),
+        ("overview", T("Overview", "Přehled"), "M3 10 L10 3 L17 10 V17 H12 V12 H8 V17 H3 Z",
+            T("Protection status, Pixel Refresh timer, daily stats and quick actions.", "Přehled stavu ochrany, časovač Pixel Refresh, statistiky a rychlé akce.")),
+        ("desktop", T("Icons & Taskbar", "Ikony & Lišta"), "M2 4 H18 V14 H2 Z M6 17 H14 M10 14 V17",
+            T("Configure desktop icon auto-hide, taskbar hiding and pure black wallpaper.", "Nastavení automatického skrývání ikon na ploše, hlavního panelu a černé tapety.")),
+        ("dimming", T("Dimming & Focus", "Stmívání & Focus"), "M12 3 A7 7 0 1 0 17 14.5 A5.5 5.5 0 1 1 12 3 Z",
+            T("Idle dimming, #000000 blackout with orbiting clock and Focus Dimmer.", "Postupné stmívání při nečinnosti, blackout s posuvnými hodinami a Focus Dimmer.")),
+        ("zones", T("Dim Zones", "Zóny"), "M3 3 H10 V10 H3 Z M12 10 H17 V17 H12 Z M3 13 H9 V17 H3 Z",
+            T("Custom click-through dim rectangles over static toolbars, sidebars and HUDs.", "Vlastní průsvitné ztmavovací obdélníky přes statické lišty, panely a HUDy.")),
+        ("monitors", T("Monitors & Brightness", "Monitory & Jas"), "M2 3 H18 V13 H2 Z M7 17 H13 M10 13 V17",
+            T("Select target OLED monitors and adjust DDC/CI hardware brightness.", "Výběr cílových OLED monitorů a hardwarové řízení jasu přes DDC/CI.")),
+        ("system", T("Hotkeys & System", "Zkratky & Systém"), "M4 6 H16 M4 10 H16 M4 14 H10",
+            T("Global hotkeys, Pixel Refresh interval, language and Windows auto-start.", "Globální klávesové zkratky, interval Pixel Refresh, jazyk a auto-start s Windows.")),
     ];
 
-    private static readonly (string Key, string Label, string Tip)[] HotkeyItems =
+    private static (string Key, string Label, string Tip)[] GetHotkeyItems() =>
     [
-        ("blackout", "Blackout OLED / Probuzení", "Okamžitě zčerní cílový OLED monitor čistou #000000 vrstvou bez uspání PC. Pohyb myší nebo klávesa obraz probudí."),
-        ("toggle_icons", "Skrýt / zobrazit ikony", "Ručně přepne viditelnost ikon na ploše bez změny jejich rozložení."),
-        ("cycle_taskbar", "Přepnout režim lišty", "Postupně přepíná režim hlavního panelu: Vypnuto → Nativní auto-hide → Agresivní skrytí."),
-        ("toggle_focus_dim", "Focus Dimmer", "Zapne nebo vypne ztmavení pozadí a neaktivních oken za právě aktivním oknem."),
-        ("toggle_zones", "Ztmavovací zóny", "Rychle zobrazí nebo skryje všechny nastavené ztmavovací zóny."),
-        ("brightness_up", "Zvýšit jas monitoru", "Zvýší hardwarový jas cílového monitoru přes DDC/CI o nastavený krok (výchozí Ctrl+Alt+Up)."),
-        ("brightness_down", "Snížit jas monitoru", "Sníží hardwarový jas cílového monitoru přes DDC/CI o nastavený krok (výchozí Ctrl+Alt+Down)."),
-        ("open_settings", "Otevřít nastavení", "Otevře nebo přenese do popředí toto okno nastavení."),
-        ("panic_restore", "Nouzové obnovení vše", "Okamžitě vypne všechny vrstvy a vrátí taskbar, ikony, tapetu i jas do výchozího stavu."),
+        ("blackout", T("OLED Blackout / Wake", "Blackout OLED / Probuzení"),
+            T("Immediately blanks target OLED monitors with pure #000000 without sleeping the PC. Mouse movement or keypress wakes the screen.", "Okamžitě zčerní cílový OLED monitor čistou #000000 vrstvou bez uspání PC. Pohyb myší nebo klávesa obraz probudí.")),
+        ("toggle_icons", T("Toggle desktop icons", "Skrýt / zobrazit ikony"),
+            T("Manually toggles desktop icon visibility without changing their layout.", "Ručně přepne viditelnost ikon na ploše bez změny jejich rozložení.")),
+        ("cycle_taskbar", T("Cycle taskbar mode", "Přepnout režim lišty"),
+            T("Cycles taskbar mode: Off → Native auto-hide → Aggressive hide.", "Postupně přepíná režim hlavního panelu: Vypnuto → Nativní auto-hide → Agresivní skrytí.")),
+        ("toggle_focus_dim", T("Focus Dimmer", "Focus Dimmer"),
+            T("Toggles dimming of inactive windows and background behind the active window.", "Zapne nebo vypne ztmavení pozadí a neaktivních oken za právě aktivním oknem.")),
+        ("toggle_zones", T("Dim zones", "Ztmavovací zóny"),
+            T("Quickly shows or hides all configured custom dim zones.", "Rychle zobrazí nebo skryje všechny nastavené ztmavovací zóny.")),
+        ("brightness_up", T("Increase brightness", "Zvýšit jas monitoru"),
+            T("Increases target monitor DDC/CI hardware brightness by the configured step (default Ctrl+Alt+Up).", "Zvýší hardwarový jas cílového monitoru přes DDC/CI o nastavený krok (výchozí Ctrl+Alt+Up).")),
+        ("brightness_down", T("Decrease brightness", "Snížit jas monitoru"),
+            T("Decreases target monitor DDC/CI hardware brightness by the configured step (default Ctrl+Alt+Down).", "Sníží hardwarový jas cílového monitoru přes DDC/CI o nastavený krok (výchozí Ctrl+Alt+Down).")),
+        ("open_settings", T("Open settings", "Otevřít nastavení"),
+            T("Opens or brings this Settings window to the foreground.", "Otevře nebo přenese do popředí toto okno nastavení.")),
+        ("panic_restore", T("Emergency Restore all", "Nouzové obnovení vše"),
+            T("Immediately hides all overlays and restores taskbar, icons, wallpaper and brightness to defaults.", "Okamžitě vypne všechny vrstvy a vrátí taskbar, ikony, tapetu i jas do výchozího stavu.")),
     ];
 
     private readonly ISettingsBackend _host;
     private readonly Action _openPicker;
     private readonly Action _exitApp;
+    private readonly ImageSource? _logo;
     private readonly Dictionary<string, Button> _navButtons = new();
     private readonly Dictionary<string, Border> _navBars = new();
     private readonly Dictionary<string, UIElement> _pages = new();
@@ -45,22 +63,22 @@ public sealed class SettingsWindow : Window
     private readonly List<Action> _flushTextBoxes = new();
     private readonly List<Action> _flushHotkeys = new();
 
-    private readonly Border _statusBadge = new();
-    private readonly TextBlock _statusText = new();
-    private readonly Ellipse _statusDot = new();
-    private readonly TextBlock _sessionVal = new();
-    private readonly TextBlock _sessionSub = new();
-    private readonly Shapes.Path _ringArc = new();
-    private readonly TextBlock _kpiTodayActive = new();
-    private readonly TextBlock _kpiTodayProtected = new();
-    private readonly TextBlock _kpiBlackouts = new();
-    private readonly TextBlock _kpiResets = new();
-    private readonly WrapPanel _chipsPanel = new();
-    private readonly StackPanel _zonesPanel = new();
-    private readonly StackPanel _monitorsPanel = new();
-    private readonly StackPanel _hotkeysPanel = new();
-    private readonly Border _toastWrap = new();
-    private readonly TextBlock _toast = new();
+    private Border _statusBadge = new();
+    private TextBlock _statusText = new();
+    private Ellipse _statusDot = new();
+    private TextBlock _sessionVal = new();
+    private TextBlock _sessionSub = new();
+    private Shapes.Path _ringArc = new();
+    private TextBlock _kpiTodayActive = new();
+    private TextBlock _kpiTodayProtected = new();
+    private TextBlock _kpiBlackouts = new();
+    private TextBlock _kpiResets = new();
+    private WrapPanel _chipsPanel = new();
+    private StackPanel _zonesPanel = new();
+    private StackPanel _monitorsPanel = new();
+    private StackPanel _hotkeysPanel = new();
+    private Border _toastWrap = new();
+    private TextBlock _toast = new();
     private System.Windows.Threading.DispatcherTimer? _toastTimer;
     private string _activeTab = "overview";
 
@@ -69,8 +87,9 @@ public sealed class SettingsWindow : Window
         _host = host;
         _openPicker = openPicker;
         _exitApp = exitApp;
+        L.Current = L.Normalize(_host.Config.Language);
 
-        Title = "OLED Care — Nastavení";
+        Title = Storage.SettingsWindowTitle;
         Width = 980;
         Height = 720;
         MinWidth = 820;
@@ -83,22 +102,50 @@ public sealed class SettingsWindow : Window
         SnapsToDevicePixels = true;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-        var icon = Theme.LoadEmbeddedIcon();
-        if (icon is not null) Icon = icon;
+        _logo = Theme.LoadEmbeddedIcon();
+        if (_logo is not null) Icon = _logo;
 
         Theme.ApplyTo(this);
-
         SourceInitialized += (_, _) => Win32.EnableDarkTitleBar(new WindowInteropHelper(this).Handle);
-        Content = BuildLayout(icon);
-        ShowTab("overview");
-        RefreshLive();
 
+        RebuildUi("overview");
         _host.StateChanged += OnHostStateChanged;
         Closing += (_, _) => FlushPendingEdits();
         Closed += (_, _) => _host.StateChanged -= OnHostStateChanged;
     }
 
     public SettingsWindow(DaemonHost host, Action openPicker, Action exitApp) : this(new InProcessSettingsBackend(host), openPicker, exitApp) { }
+
+    private void RebuildUi(string tabId)
+    {
+        _navButtons.Clear();
+        _navBars.Clear();
+        _pages.Clear();
+        _syncActions.Clear();
+        _flushTextBoxes.Clear();
+        _flushHotkeys.Clear();
+
+        _statusBadge = new();
+        _statusText = new();
+        _statusDot = new();
+        _sessionVal = new();
+        _sessionSub = new();
+        _ringArc = new();
+        _kpiTodayActive = new();
+        _kpiTodayProtected = new();
+        _kpiBlackouts = new();
+        _kpiResets = new();
+        _chipsPanel = new();
+        _zonesPanel = new();
+        _monitorsPanel = new();
+        _hotkeysPanel = new();
+        _toastWrap = new();
+        _toast = new();
+
+        Content = BuildLayout(_logo);
+        ShowTab(tabId);
+        RefreshLive();
+    }
 
     private void OnHostStateChanged() => Dispatcher.BeginInvoke(RefreshLive);
 
@@ -120,10 +167,9 @@ public sealed class SettingsWindow : Window
     private UIElement BuildLayout(ImageSource? logo)
     {
         var root = new Grid { Background = Theme.Bg };
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(234) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(238) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        // Sidebar
         var side = new Border
         {
             Background = Theme.Sidebar,
@@ -133,7 +179,6 @@ public sealed class SettingsWindow : Window
         };
         var sideDock = new DockPanel();
 
-        // Brand block
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 2, 6, 18) };
         if (logo is not null)
         {
@@ -147,15 +192,13 @@ public sealed class SettingsWindow : Window
         }
         var brandTxt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         brandTxt.Children.Add(new TextBlock { Text = "OLED Care", FontSize = 15.5, FontWeight = FontWeights.SemiBold, Foreground = Theme.Title });
-        brandTxt.Children.Add(new TextBlock { Text = "v1.0 • Native .NET 8", FontSize = 11, Foreground = Theme.Muted });
+        brandTxt.Children.Add(new TextBlock { Text = "v1.0.3 • Native .NET 8", FontSize = 11, Foreground = Theme.Muted });
         brand.Children.Add(brandTxt);
         DockPanel.SetDock(brand, Dock.Top);
         sideDock.Children.Add(brand);
 
-        // Footer (FIXED rounded badge — no stretched oval!)
         var footer = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
-        var sep = new Border { Height = 1, Background = Theme.Border, Margin = new Thickness(0, 0, 0, 12) };
-        footer.Children.Add(sep);
+        footer.Children.Add(new Border { Height = 1, Background = Theme.Border, Margin = new Thickness(0, 0, 0, 12) });
 
         _statusBadge.CornerRadius = new CornerRadius(10);
         _statusBadge.BorderThickness = new Thickness(1);
@@ -169,21 +212,20 @@ public sealed class SettingsWindow : Window
         pillRow.Children.Add(_statusDot);
         pillRow.Children.Add(_statusText);
         _statusBadge.Child = pillRow;
-        Theme.SetTip(_statusBadge, "Aktuální stav ochranné služby OLED Care na pozadí. Zelená = aktivní, žlutá = pozastaveno, šedá = vypnuto.");
+        Theme.SetTip(_statusBadge, T("Current background protection status. Teal = active, amber = paused, gray = disabled.", "Aktuální stav ochranné služby na pozadí. Zelená = aktivní, žlutá = pozastaveno, šedá = vypnuto."));
         footer.Children.Add(_statusBadge);
 
-        var exitBtn = MakeButton("Ukončit a obnovit vše", Theme.Danger, Theme.DangerBg, Theme.DangerBorder,
+        var exitBtn = MakeButton(T("Exit and restore all", "Ukončit a obnovit vše"), Theme.Danger, Theme.DangerBg, Theme.DangerBorder,
             Theme.DangerBgHover, Theme.Danger, Theme.DangerBg, _exitApp,
-            "Bezpečně ukončí službu OLED Care a okamžitě vrátí hlavní panel, ikony na ploše, původní tapetu i hardwarový jas do výchozího stavu.");
+            T("Cleanly exits OLED Care and restores the taskbar, desktop icons, original wallpaper and automatic brightness.", "Bezpečně ukončí OLED Care a obnoví hlavní panel, ikony na ploše, původní tapetu i automatický jas."));
         exitBtn.HorizontalContentAlignment = HorizontalAlignment.Center;
         footer.Children.Add(exitBtn);
 
         DockPanel.SetDock(footer, Dock.Bottom);
         sideDock.Children.Add(footer);
 
-        // Navigation items with crisp vector icons
         var nav = new StackPanel { Margin = new Thickness(0, 2, 0, 0) };
-        foreach (var item in NavItems)
+        foreach (var item in GetNavItems())
         {
             var bar = new Border
             {
@@ -230,7 +272,6 @@ public sealed class SettingsWindow : Window
         Grid.SetColumn(side, 0);
         root.Children.Add(side);
 
-        // Content area
         _pages["overview"] = BuildOverviewPage();
         _pages["desktop"] = BuildDesktopPage();
         _pages["dimming"] = BuildDimmingPage();
@@ -245,11 +286,7 @@ public sealed class SettingsWindow : Window
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Padding = new Thickness(28, 22, 28, 28),
         };
-        var hostPanel = new StackPanel
-        {
-            MaxWidth = 840,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-        };
+        var hostPanel = new StackPanel { MaxWidth = 840, HorizontalAlignment = HorizontalAlignment.Stretch };
         foreach (var p in _pages.Values) hostPanel.Children.Add(p);
         scroll.Content = hostPanel;
         right.Children.Add(scroll);
@@ -297,16 +334,15 @@ public sealed class SettingsWindow : Window
     {
         var master = MakeSyncedToggle(
             () => _host.Config.Enabled,
-            v => { _host.Config.Enabled = v; _host.SaveAndApplyConfig(); Toast(v ? "Hlavní ochrana zapnuta" : "Hlavní ochrana vypnuta"); },
-            "Hlavní ochrana",
-            "Globální vypínač celé OLED Care ochrany. Po vypnutí se skryté ikony, taskbar, černá tapeta i všechny vrstvy dočasně vrátí do běžného stavu.");
+            v => { _host.Config.Enabled = v; _host.SaveAndApplyConfig(); Toast(v ? T("Protection enabled", "Hlavní ochrana zapnuta") : T("Protection disabled", "Hlavní ochrana vypnuta")); },
+            T("Master protection", "Hlavní ochrana"),
+            T("Global toggle for all OLED Care protections. Turning it off temporarily restores hidden icons, taskbar, wallpaper and overlays.", "Globální vypínač celé OLED Care ochrany. Po vypnutí se skryté ikony, taskbar, černá tapeta i všechny vrstvy dočasně vrátí."));
 
         var page = PageHeader(
-            "Přehled ochrany",
-            "Okamžité ovládání, hygiena panelu a denní statistiky. Najeď myší na libovolný přepínač nebo možnost pro podrobnou nápovědu.",
+            T("Protection overview", "Přehled ochrany"),
+            T("Quick controls, panel hygiene and daily stats. Hover over any switch or option for detailed help.", "Okamžité ovládání, hygiena panelu a denní statistiky. Najeď myší na libovolný prvek pro podrobnou nápovědu."),
             master);
 
-        // Hero + KPI symmetric row
         var topGrid = new Grid { Margin = new Thickness(0, 0, 0, 12) };
         topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
@@ -328,18 +364,19 @@ public sealed class SettingsWindow : Window
         _sessionVal.FontSize = 19; _sessionVal.FontWeight = FontWeights.SemiBold; _sessionVal.Foreground = Theme.Title;
         _sessionVal.HorizontalAlignment = HorizontalAlignment.Center;
         center.Children.Add(_sessionVal);
-        center.Children.Add(new TextBlock { Text = "aktivní relace", FontSize = 10.5, Foreground = Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center });
+        center.Children.Add(new TextBlock { Text = T("active session", "aktivní relace"), FontSize = 10.5, Foreground = Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center });
         ringGrid.Children.Add(center);
-        Theme.SetTip(ringGrid, "Nepřetržitá doba svícení OLED panelu od posledního resetu / Pixel Refresh. Při blackoutu nebo zamknutém PC se časovač pozastaví.");
+        Theme.SetTip(ringGrid, T("Continuous screen-on time since last reset / Pixel Refresh. Pauses automatically during blackout or when the PC is locked.", "Nepřetržitá doba svícení OLED panelu od posledního resetu / Pixel Refresh. Při blackoutu nebo zamknutém PC se časovač pozastaví."));
         Grid.SetColumn(ringGrid, 0);
         heroRow.Children.Add(ringGrid);
 
         var meta = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        meta.Children.Add(new TextBlock { Text = "Cyklus Pixel Refresh", FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Theme.Title, Margin = new Thickness(0, 0, 0, 4) });
+        meta.Children.Add(new TextBlock { Text = T("Pixel Refresh cycle", "Cyklus Pixel Refresh"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Theme.Title, Margin = new Thickness(0, 0, 0, 4) });
         _sessionSub.Foreground = Theme.Muted; _sessionSub.FontSize = 12; _sessionSub.Margin = new Thickness(0, 0, 0, 12);
         meta.Children.Add(_sessionSub);
-        var resetBtn = MakeNeutralButton("Vynulovat časovač", () => { _host.ExecuteAction(TrayAction.ResetSession); Toast("Časovač Pixel Refresh vynulován"); },
-            "Ručně vynuluje časovač aktivní relace — například po dokončení Pixel Refresh přímo v menu monitoru.");
+        var resetBtn = MakeNeutralButton(T("Reset timer", "Vynulovat časovač"),
+            () => { _host.ExecuteAction(TrayAction.ResetSession); Toast(T("Pixel Refresh timer reset", "Časovač Pixel Refresh vynulován")); },
+            T("Manually resets the active session timer (for example, right after running Pixel Refresh in your monitor menu).", "Ručně vynuluje časovač aktivní relace — například po dokončení Pixel Refresh přímo v menu monitoru."));
         resetBtn.HorizontalAlignment = HorizontalAlignment.Left;
         meta.Children.Add(resetBtn);
         Grid.SetColumn(meta, 1);
@@ -350,7 +387,8 @@ public sealed class SettingsWindow : Window
 
         var kpiCard = MakeCard(noBottomMargin: true);
         var kpiStack = new StackPanel();
-        kpiStack.Children.Add(CardTitle("Statistiky ochrany", "Přehled souhrnného používání a času, kdy byl panel ztmavený nebo zcela vypnutý."));
+        kpiStack.Children.Add(CardTitle(T("Protection stats", "Statistiky ochrany"),
+            T("Summary of daily screen-on time and time spent dimmed or fully blacked out.", "Přehled souhrnného používání a času, kdy byl panel ztmavený nebo vypnutý.")));
         var kg = new Grid();
         kg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         kg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
@@ -358,45 +396,44 @@ public sealed class SettingsWindow : Window
         kg.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         kg.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });
         kg.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
         void PutKpi(UIElement el, int r, int c) { Grid.SetRow(el, r); Grid.SetColumn(el, c); kg.Children.Add(el); }
-        PutKpi(MakeKpi(_kpiTodayActive, "Dnes aktivní", Theme.Title, "Celková dnešní doba, kdy byl displej aktivně zapnutý a neuzamčený."), 0, 0);
-        PutKpi(MakeKpi(_kpiTodayProtected, "Dnes chráněno", Theme.Accent, "Doba v blackoutu, ztmavení nebo při zamčené pracovní stanici."), 0, 2);
-        PutKpi(MakeKpi(_kpiBlackouts, "Blackouty dnes", Theme.Title, "Kolikrát se dnes aktivovalo plné zčernění OLED panelu."), 2, 0);
-        PutKpi(MakeKpi(_kpiResets, "Resetů cyklu", Theme.Title, "Celkový počet vynulování cyklu Pixel Refresh (ručně i automaticky po pauze/spánku)."), 2, 2);
+        PutKpi(MakeKpi(_kpiTodayActive, T("Active today", "Dnes aktivní"), Theme.Title, T("Total time today with the display active and unlocked.", "Celková dnešní doba, kdy byl displej aktivně zapnutý a neuzamčený.")), 0, 0);
+        PutKpi(MakeKpi(_kpiTodayProtected, T("Protected today", "Dnes chráněno"), Theme.Accent, T("Total time today spent dimmed, in blackout or locked.", "Doba v blackoutu, ztmavení nebo při zamčené pracovní stanici.")), 0, 2);
+        PutKpi(MakeKpi(_kpiBlackouts, T("Blackouts today", "Blackouty dnes"), Theme.Title, T("How many times full OLED blackout activated today.", "Kolikrát se dnes aktivovalo plné zčernění OLED panelu.")), 2, 0);
+        PutKpi(MakeKpi(_kpiResets, T("Cycle resets", "Resetů cyklu"), Theme.Title, T("Total number of Pixel Refresh cycle resets (manual and automatic).", "Celkový počet vynulování cyklu Pixel Refresh (ručně i automaticky po pauze/spánku).")), 2, 2);
         kpiStack.Children.Add(kg);
         kpiCard.Child = kpiStack;
         Grid.SetColumn(kpiCard, 2);
         topGrid.Children.Add(kpiCard);
         page.Children.Add(topGrid);
 
-        // Quick actions
         var actCard = MakeCard();
         var actStack = new StackPanel();
-        actStack.Children.Add(CardTitle("Rychlé akce", "Okamžité přepínače hlavních ochranných funkcí — dostupné i přes globální klávesové zkratky a menu v trayi."));
+        actStack.Children.Add(CardTitle(T("Quick actions", "Rychlé akce"),
+            T("Instant controls for core protections — also accessible via global hotkeys and the tray menu.", "Okamžité přepínače hlavních ochranných funkcí — dostupné i přes zkratky a tray menu.")));
         var acts = new WrapPanel();
-        acts.Children.Add(MarginBtn(MakeAccentButton("Blackout OLED nyní", () => _host.ExecuteAction(TrayAction.ToggleBlackout),
-            "Okamžitě překryje cílové OLED monitory čistě černou #000000 vrstvou bez uspání PC (Ctrl+Alt+B). Pohyb myší nebo klávesa obraz probudí.")));
-        acts.Children.Add(MarginBtn(MakeNeutralButton("Přepnout ikony", () => { _host.ExecuteAction(TrayAction.ToggleIcons); Toast("Ikony přepnuty"); },
-            "Okamžitě skryje nebo znovu zobrazí ikony na ploše (Ctrl+Alt+I). Rozložení ikon zůstává vždy zachováno.")));
-        acts.Children.Add(MarginBtn(MakeNeutralButton("Vybrat zónu myší", () => _openPicker(),
-            "Spustí průhledný výběrový režim přes obrazovku — tažením myší označíš statickou lištu, panel nebo HUD, který se má trvale ztmavovat.")));
-        acts.Children.Add(MarginBtn(MakeNeutralButton("Pozastavit 15 min", () => { _host.ExecuteAction(TrayAction.Pause15m); Toast("Ochrana pozastavena na 15 min"); },
-            "Dočasně pozastaví veškeré skrývání a stmívání na 15 minut. Po uplynutí se ochrana automaticky obnoví.")));
-        acts.Children.Add(MarginBtn(MakeNeutralButton("Pozastavit 1 hod", () => { _host.ExecuteAction(TrayAction.Pause60m); Toast("Ochrana pozastavena na 1 hod"); },
-            "Dočasně pozastaví ochranu na 60 minut (vhodné např. při prezentaci nebo práci s grafikou).")));
-        acts.Children.Add(MarginBtn(MakeNeutralButton("Pokračovat", () => { _host.ExecuteAction(TrayAction.Resume); Toast("Ochrana obnovena"); },
-            "Zruší probíhající pozastavení a okamžitě znovu aktivuje nastavenou ochranu.")));
-        acts.Children.Add(MarginBtn(MakeDangerButton("Obnovit vše (Panic)", () => { _host.PanicRestore(); Toast("Vše obnoveno do výchozího stavu"); },
-            "Nouzová obnova (Ctrl+Alt+Shift+R): vypne všechny ochrany a vrátí taskbar, ikony, původní tapetu i DDC/CI jas.")));
+        acts.Children.Add(MarginBtn(MakeAccentButton(T("Blackout OLED now", "Blackout OLED nyní"), () => _host.ExecuteAction(TrayAction.ToggleBlackout),
+            T("Immediately covers target OLED monitors with pure #000000 without sleeping the PC (Ctrl+Alt+B).", "Okamžitě překryje cílové OLED monitory čistou #000000 vrstvou bez uspání PC (Ctrl+Alt+B)."))));
+        acts.Children.Add(MarginBtn(MakeNeutralButton(T("Toggle icons", "Přepnout ikony"), () => { _host.ExecuteAction(TrayAction.ToggleIcons); Toast(T("Desktop icons toggled", "Ikony přepnuty")); },
+            T("Instantly hides or shows desktop icons (Ctrl+Alt+I) while preserving icon layout.", "Okamžitě skryje nebo zobrazí ikony na ploše (Ctrl+Alt+I) bez rozhození rozložení."))));
+        acts.Children.Add(MarginBtn(MakeNeutralButton(T("Pick zone", "Vybrat zónu myší"), () => _openPicker(),
+            T("Opens a translucent screen overlay to drag-select a static bar, sidebar or HUD to dim.", "Spustí výběrový režim přes obrazovku — tažením myší označíš oblast, která se má ztmavovat."))));
+        acts.Children.Add(MarginBtn(MakeNeutralButton(T("Pause 15 min", "Pozastavit 15 min"), () => { _host.ExecuteAction(TrayAction.Pause15m); Toast(T("Paused for 15 minutes", "Pozastaveno na 15 min")); },
+            T("Temporarily pauses all hiding and dimming for 15 minutes.", "Dočasně pozastaví skrývání a stmívání na 15 minut."))));
+        acts.Children.Add(MarginBtn(MakeNeutralButton(T("Pause 1 hour", "Pozastavit 1 hod"), () => { _host.ExecuteAction(TrayAction.Pause60m); Toast(T("Paused for 1 hour", "Pozastaveno na 1 hod")); },
+            T("Temporarily pauses protection for 60 minutes (useful for presentations or color work).", "Dočasně pozastaví ochranu na 60 minut."))));
+        acts.Children.Add(MarginBtn(MakeNeutralButton(T("Resume", "Pokračovat"), () => { _host.ExecuteAction(TrayAction.Resume); Toast(T("Protection resumed", "Ochrana obnovena")); },
+            T("Ends an active pause and resumes protection immediately.", "Zruší probíhající pozastavení a hned obnoví ochranu."))));
+        acts.Children.Add(MarginBtn(MakeDangerButton(T("Restore all (Panic)", "Obnovit vše (Panic)"), () => { _host.PanicRestore(); Toast(T("Everything restored to default", "Vše obnoveno do výchozího stavu")); },
+            T("Emergency restore (Ctrl+Alt+Shift+R): disables all protections and restores taskbar, icons, wallpaper and automatic brightness.", "Nouzová obnova (Ctrl+Alt+Shift+R): vypne všechny ochrany a vrátí taskbar, ikony, původní tapetu i jas."))));
         actStack.Children.Add(acts);
         actCard.Child = actStack;
         page.Children.Add(actCard);
 
-        // Status chips
         var stCard = MakeCard();
         var stStack = new StackPanel();
-        stStack.Children.Add(CardTitle("Aktuální stav modulů", "Živý přehled zapnutých funkcí a naměřené doby nečinnosti."));
+        stStack.Children.Add(CardTitle(T("Live module status", "Aktuální stav modulů"),
+            T("Real-time overview of enabled features and current idle duration.", "Živý přehled zapnutých funkcí a naměřené doby nečinnosti.")));
         stStack.Children.Add(_chipsPanel);
         stCard.Child = stStack;
         page.Children.Add(stCard);
@@ -406,22 +443,24 @@ public sealed class SettingsWindow : Window
     private UIElement BuildDesktopPage()
     {
         var cfg = _host.Config;
-        var page = PageHeader("Ikony na ploše & Hlavní panel", "Bezpečné skrývání statických prvků Windows bez rozhození rozložení ikon.");
+        var page = PageHeader(T("Desktop icons & Taskbar", "Ikony na ploše & Hlavní panel"),
+            T("Safely hides static Windows UI elements without resetting your icon layout.", "Bezpečné skrývání statických prvků Windows bez rozhození rozložení ikon."));
 
         var ic = MakeCard();
         var is_ = new StackPanel();
-        is_.Children.Add(CardTitle("Ikony na ploše", "Ovládá viditelnost ikon přes Win32 SysListView32 — pravý klik na plochu zůstává funkční."));
+        is_.Children.Add(CardTitle(T("Desktop icons", "Ikony na ploše"),
+            T("Toggles icon visibility via Win32 SysListView32 — right-clicking the desktop continues to work.", "Ovládá viditelnost ikon přes Win32 SysListView32 — pravý klik na plochu zůstává funkční.")));
         is_.Children.Add(MakeComboRow(
-            "Režim skrývání ikon",
-            "Rozhoduje, kdy mají ikony na ploše automaticky zmizet.",
-            "Vypnuto = ponechá ikony beze změny.\nSkrýt při nečinnosti = ikony zmizí po nastavené době a vrátí se při pohybu myší.\nVždy skryté = ikony jsou schované neustále (dají se kdykoli přepnout zkratkou Ctrl+Alt+I).",
-            [("off", "Vypnuto (nezměněno)"), ("idle", "Skrýt při nečinnosti"), ("always", "Vždy skryté")],
+            T("Icon hiding mode", "Režim skrývání ikon"),
+            T("Controls when desktop icons automatically hide.", "Rozhoduje, kdy mají ikony na ploše automaticky zmizet."),
+            T("Off = leave icons untouched.\nHide when idle = hide after idle timeout and show again on input.\nAlways hidden = keep hidden (toggle anytime with Ctrl+Alt+I).", "Vypnuto = ponechá ikony beze změny.\nSkrýt při nečinnosti = ikony zmizí po nastavené době a vrátí se při pohybu myší.\nVždy skryté = ikony jsou schované neustále (přepíná Ctrl+Alt+I)."),
+            [("off", T("Off (unchanged)", "Vypnuto (nezměněno)")), ("idle", T("Hide when idle", "Skrýt při nečinnosti")), ("always", T("Always hidden", "Vždy skryté"))],
             () => cfg.DesktopIcons.Mode,
-            v => { cfg.DesktopIcons.Mode = v; if (v == "off") cfg.DesktopIcons.HiddenManual = false; _host.SaveAndApplyConfig(); Toast("Režim ikon uložen"); }));
+            v => { cfg.DesktopIcons.Mode = v; if (v == "off") cfg.DesktopIcons.HiddenManual = false; _host.SaveAndApplyConfig(); Toast(T("Icon mode saved", "Režim ikon uložen")); }));
         is_.Children.Add(MakeDivider());
         is_.Children.Add(MakeSliderRow(
-            "Čas nečinnosti pro skrytí ikon", "",
-            "Po kolika sekundách bez vstupu myši/klávesnice se ikony v režimu „Při nečinnosti“ automaticky skryjí.",
+            T("Idle delay before hiding icons", "Čas nečinnosti pro skrytí ikon"), "",
+            T("Seconds without mouse or keyboard input before icons hide in 'Hide when idle' mode.", "Po kolika sekundách bez vstupu se ikony v režimu „Při nečinnosti“ skryjí."),
             5, 600, 5, () => cfg.DesktopIcons.IdleSeconds, v => $"{(int)v} s",
             v => { cfg.DesktopIcons.IdleSeconds = (int)v; _host.SaveAndApplyConfig(); }));
         ic.Child = is_;
@@ -429,30 +468,32 @@ public sealed class SettingsWindow : Window
 
         var tb = MakeCard();
         var ts = new StackPanel();
-        ts.Children.Add(CardTitle("Hlavní panel (Taskbar)", "Odstraní jasný spodní pruh i 2px prosvítající linku Windows auto-hide lišty."));
+        ts.Children.Add(CardTitle(T("Taskbar", "Hlavní panel (Taskbar)"),
+            T("Eliminates the bright bottom bar and the 1–2 px Windows auto-hide sliver.", "Odstraní jasný spodní pruh i 2px prosvítající linku Windows auto-hide lišty.")));
         ts.Children.Add(MakeComboRow(
-            "Režim hlavního panelu",
-            "Agresivní režim úplně skryje okno lišty, takže neprosvítá ani tenká linka.",
-            "Vypnuto = výchozí chování Windows.\nNativní auto-hide = zapne standardní skrývání Windows (na některých OLED monitorech zůstává 1–2 px linka).\nAgresivní skrytí = skryje celé okno lišty bez linky a při najetí myší na okraj nebo otevření Startu ji zase vysune.",
-            [("off", "Vypnuto (výchozí Windows)"), ("native", "Nativní auto-hide"), ("aggressive", "Agresivní skrytí (bez linky)")],
+            T("Taskbar mode", "Režim hlavního panelu"),
+            T("Aggressive mode hides the taskbar window completely so not even a thin line remains.", "Agresivní režim úplně skryje okno lišty, takže neprosvítá ani tenká linka."),
+            T("Off = Windows default.\nNative auto-hide = enables standard Windows auto-hide (often leaves a 1–2 px line).\nAggressive hide = fully hides the taskbar window with zero sliver and reveals on edge hover or Start menu.", "Vypnuto = výchozí Windows.\nNativní auto-hide = standardní skrývání Windows (může zůstat 1–2 px linka).\nAgresivní skrytí = skryje celé okno lišty bez linky a vysune se při najetí k okraji nebo Start menu."),
+            [("off", T("Off (Windows default)", "Vypnuto (výchozí Windows)")), ("native", T("Native auto-hide", "Nativní auto-hide")), ("aggressive", T("Aggressive hide (no sliver)", "Agresivní skrytí (bez linky)"))],
             () => cfg.Taskbar.Mode,
-            v => { cfg.Taskbar.Mode = v; _host.SaveAndApplyConfig(); Toast("Režim lišty uložen"); }));
+            v => { cfg.Taskbar.Mode = v; _host.SaveAndApplyConfig(); Toast(T("Taskbar mode saved", "Režim lišty uložen")); }));
         ts.Children.Add(MakeDivider());
         ts.Children.Add(MakeSliderRow(
-            "Zpoždění zobrazení u okraje", "Zabraňuje náhodnému vysunutí lišty při rychlém přejezdu myší.",
-            "Jak dlouho (v milisekundách) musí kurzor zůstat na okraji obrazovky, než se skrytý hlavní panel znovu zobrazí.",
+            T("Edge reveal delay", "Zpoždění zobrazení u okraje"),
+            T("Prevents accidental pop-up when moving quickly past the screen edge.", "Zabraňuje náhodnému vysunutí lišty při rychlém přejezdu myší."),
+            T("Milliseconds the cursor must stay at the screen edge before revealing the hidden taskbar.", "Jak dlouho musí kurzor zůstat na okraji obrazovky, než se skrytý panel zobrazí."),
             0, 800, 20, () => cfg.Taskbar.RevealDelayMs, v => $"{(int)v} ms",
             v => { cfg.Taskbar.RevealDelayMs = (int)v; _host.SaveAndApplyConfig(); }));
         ts.Children.Add(MakeDivider());
         ts.Children.Add(MakeSliderRow(
-            "Zpoždění opětovného skrytí", "",
-            "Jak dlouho zůstane hlavní panel zobrazený poté, co kurzor opustí oblast lišty. Vyšší hodnota zabrání problikávání.",
+            T("Auto-rehide delay", "Zpoždění opětovného skrytí"), "",
+            T("Milliseconds the taskbar stays visible after the cursor leaves the bar area.", "Jak dlouho zůstane lišta viditelná poté, co kurzor opustí její oblast."),
             150, 2000, 50, () => cfg.Taskbar.HideDelayMs, v => $"{(int)v} ms",
             v => { cfg.Taskbar.HideDelayMs = (int)v; _host.SaveAndApplyConfig(); }));
         ts.Children.Add(MakeDivider());
         ts.Children.Add(MakeSliderRow(
-            "Citlivost okraje obrazovky", "",
-            "Tloušťka aktivní zóny u okraje monitoru v pixelech, která spustí vysunutí skrytého panelu (doporučeno 2–3 px).",
+            T("Edge trigger width", "Citlivost okraje obrazovky"), "",
+            T("Active edge zone thickness in pixels that triggers taskbar reveal (2–3 px recommended).", "Tloušťka aktivní zóny u okraje monitoru v pixelech pro vysunutí panelu."),
             1, 10, 1, () => cfg.Taskbar.EdgeTriggerPx, v => $"{(int)v} px",
             v => { cfg.Taskbar.EdgeTriggerPx = (int)v; _host.SaveAndApplyConfig(); }));
         tb.Child = ts;
@@ -460,11 +501,11 @@ public sealed class SettingsWindow : Window
 
         var wp = MakeCard();
         wp.Child = MakeToggleRow(
-            "Čistě černá OLED tapeta (#000000)",
-            "Původní tapeta je zálohována a při vypnutí nebo ukončení se automaticky obnoví.",
-            "Nastaví plochu na skutečnou černou (#000000), takže pixely na pozadí zůstávají zcela vypnuté. Cesta k původní tapetě se uloží do recovery_state.json.",
+            T("Pure black OLED wallpaper (#000000)", "Čistě černá OLED tapeta (#000000)"),
+            T("Original wallpaper is backed up and automatically restored when disabled or on exit.", "Původní tapeta je zálohována a při vypnutí nebo ukončení se automaticky obnoví."),
+            T("Sets the desktop background to true #000000 black so OLED pixels remain off. Original wallpaper path is stored in recovery_state.json.", "Nastaví plochu na skutečnou černou (#000000). Původní tapeta se uloží do recovery_state.json."),
             () => cfg.Wallpaper.BlackEnabled,
-            v => { cfg.Wallpaper.BlackEnabled = v; _host.SaveAndApplyConfig(); Toast(v ? "Černá tapeta zapnuta" : "Původní tapeta obnovena"); });
+            v => { cfg.Wallpaper.BlackEnabled = v; _host.SaveAndApplyConfig(); Toast(v ? T("Black wallpaper enabled", "Černá tapeta zapnuta") : T("Original wallpaper restored", "Původní tapeta obnovena")); });
         page.Children.Add(wp);
         return page;
     }
@@ -472,94 +513,98 @@ public sealed class SettingsWindow : Window
     private UIElement BuildDimmingPage()
     {
         var cfg = _host.Config;
-        var page = PageHeader("Stmívání, Blackout & Focus Dimmer", "Nativní GDI černé vrstvy (#000000) — bezpečné pro HDR a plně průchozí pro klikání.");
+        var page = PageHeader(T("Dimming, Blackout & Focus Dimmer", "Stmívání, Blackout & Focus Dimmer"),
+            T("Native GDI #000000 layered overlays — HDR-safe and completely click-through.", "Nativní GDI černé vrstvy (#000000) — bezpečné pro HDR a plně průchozí pro klikání."));
 
         var idc = MakeCard();
         var ids = new StackPanel();
         ids.Children.Add(CardTitleToggle(
-            "Postupné stmívání & Blackout",
-            "Automaticky ztmaví a po delší nečinnosti zcela zčerní vybrané OLED monitory.",
+            T("Progressive idle dim & Blackout", "Postupné stmívání & Blackout"),
+            T("Automatically dims and eventually blanks target OLED monitors after inactivity.", "Automaticky ztmaví a po delší nečinnosti zcela zčerní vybrané OLED monitory."),
             () => cfg.IdleDim.Enabled,
             v => { cfg.IdleDim.Enabled = v; _host.SaveAndApplyConfig(); }));
         ids.Children.Add(MakeSliderRow(
-            "Jemné ztmavení po", "Hodnota 0 tento mezikrok vypne.",
-            "Po kolika sekundách nečinnosti se aktivuje přechodové ztmavení obrazovky (např. před plným blackoutem).",
+            T("Soft dim after", "Jemné ztmavení po"),
+            T("Set to 0 to skip soft dimming.", "Hodnota 0 tento mezikrok vypne."),
+            T("Seconds of inactivity before applying the intermediate dim overlay.", "Po kolika sekundách nečinnosti se aktivuje přechodové ztmavení."),
             0, 1800, 15, () => cfg.IdleDim.DimAfterSeconds, v => $"{(int)v} s",
             v => { cfg.IdleDim.DimAfterSeconds = (int)v; _host.SaveAndApplyConfig(); }));
         ids.Children.Add(MakeDivider());
         ids.Children.Add(MakeSliderRow(
-            "Intenzita ztmavení", "",
-            "Průhlednost černé vrstvy během jemného ztmavení. Vyšší procento = tmavší obraz.",
+            T("Dim intensity", "Intenzita ztmavení"), "",
+            T("Opacity of the #000000 overlay during soft idle dimming. Higher = darker.", "Průhlednost černé vrstvy během jemného ztmavení. Vyšší = tmavší obraz."),
             15, 95, 1, () => cfg.IdleDim.DimOpacity * 100, v => $"{(int)v} %",
             v => { cfg.IdleDim.DimOpacity = Math.Round(v / 100.0, 2); _host.SaveAndApplyConfig(); }));
         ids.Children.Add(MakeDivider());
         ids.Children.Add(MakeSliderRow(
-            "Plný Blackout po", "Hodnota 0 vypne automatický blackout.",
-            "Po kolika sekundách nečinnosti se celý cílový monitor překryje 100% černou (#000000) a pixely se vypnou.",
+            T("Full blackout after", "Plný Blackout po"),
+            T("Set to 0 to disable automatic blackout.", "Hodnota 0 vypne automatický blackout."),
+            T("Seconds of inactivity before covering target monitors with 100% pure #000000.", "Po kolika sekundách nečinnosti se monitor překryje 100% černou (#000000)."),
             0, 3600, 30, () => cfg.IdleDim.BlackoutAfterSeconds, v => $"{(int)v} s",
             v => { cfg.IdleDim.BlackoutAfterSeconds = (int)v; _host.SaveAndApplyConfig(); }));
         ids.Children.Add(MakeDivider());
         ids.Children.Add(MakeToggleRow(
-            "Posuvné tmavé hodiny při Blackoutu",
-            "Jemně šedé hodiny se pravidelně posouvají po dráze Lissajous.",
-            "Zobrazí minimalistické, velmi tlumené hodiny během blackoutu. Díky pravidelnému posunu nezůstávají na stejných pixelech.",
+            T("Orbiting dim clock during blackout", "Posuvné tmavé hodiny při Blackoutu"),
+            T("Ultra-dim gray clock that shifts along a Lissajous path.", "Jemně šedé hodiny se pravidelně posouvají po dráze Lissajous."),
+            T("Shows a minimal very dim clock during blackout. Regular shifting prevents static pixel wear.", "Zobrazí minimalistické tlumené hodiny během blackoutu s pravidelným posunem."),
             () => cfg.IdleDim.ShowClockOnBlackout,
             v => { cfg.IdleDim.ShowClockOnBlackout = v; _host.SaveAndApplyConfig(); }));
         ids.Children.Add(MakeDivider());
         ids.Children.Add(MakeSliderRow(
-            "Jas hodin (úroveň šedé)", "",
-            "Jas textu hodin v rozsahu 10–80 (z 255). Nižší hodnota je šetrnější k OLED panelu ve tmě.",
+            T("Clock brightness (gray level)", "Jas hodin (úroveň šedé)"), "",
+            T("Clock text intensity from 10–80 (out of 255). Lower values are gentler on OLED panels in dark rooms.", "Jas textu hodin 10–80 (z 255). Nižší hodnota je šetrnější ve tmě."),
             10, 80, 2, () => cfg.IdleDim.ClockColorLevel, v => $"{(int)v}",
             v => { cfg.IdleDim.ClockColorLevel = (int)v; _host.SaveAndApplyConfig(); }));
         ids.Children.Add(MakeDivider());
         ids.Children.Add(MakeSliderRow(
-            "Interval posunu hodin", "",
-            "Jak často se hodiny při blackoutu přesunou na novou pozici obrazovky.",
+            T("Clock shift interval", "Interval posunu hodin"), "",
+            T("How often the blackout clock moves to a new position.", "Jak často se hodiny při blackoutu přesunou na novou pozici."),
             10, 120, 5, () => cfg.IdleDim.ClockShiftSeconds, v => $"{(int)v} s",
             v => { cfg.IdleDim.ClockShiftSeconds = (int)v; _host.SaveAndApplyConfig(); }));
         ids.Children.Add(MakeDivider());
         ids.Children.Add(MakeSliderRow(
-            "Práh probuzení myší", "Ignoruje drobné zachvění senzoru během blackoutu.",
-            "Minimální vzdálenost v pixelech, o kterou se musí myš pohnout, aby se obraz z blackoutu probudil. Kliknutí nebo klávesa probudí vždy.",
+            T("Mouse wake deadzone", "Práh probuzení myší"),
+            T("Ignores tiny optical sensor jitter while blacked out.", "Ignoruje drobné zachvění senzoru během blackoutu."),
+            T("Minimum distance in pixels the cursor must move to wake from blackout. Clicks and keypresses always wake immediately.", "Minimální vzdálenost pohybu myši pro probuzení. Kliknutí a klávesa probudí vždy."),
             1, 40, 1, () => cfg.IdleDim.WakeDeadzonePx, v => $"{(int)v} px",
             v => { cfg.IdleDim.WakeDeadzonePx = (int)v; _host.SaveAndApplyConfig(); }));
         ids.Children.Add(MakeDivider());
         ids.Children.Add(MakeToggleRow(
-            "Nestmívat při fullscreen videu / hře", "",
-            "Zabraňuje ztmavení a blackoutu v případě, že některá aplikace běží přes celou obrazovku (např. film nebo hra).",
+            T("Pause dimming during fullscreen video / games", "Nestmívat při fullscreen videu / hře"), "",
+            T("Prevents idle dimming and blackout when a foreground app covers the entire monitor.", "Zabraňuje ztmavení a blackoutu při běhu hry nebo videa přes celou obrazovku."),
             () => cfg.IdleDim.IgnoreFullscreen,
             v => { cfg.IdleDim.IgnoreFullscreen = v; _host.SaveAndApplyConfig(); }));
         ids.Children.Add(MakeAppsBox(
-            "Vyjmuté aplikace pro idle stmívání (1 .exe na řádek)",
-            "Pokud je některá z uvedených aplikací aktivní v popředí, automatické stmívání a blackout se nespustí (např. mpv.exe, vlc.exe).",
+            T("Excluded apps for idle dimming (1 .exe per line)", "Vyjmuté aplikace pro idle stmívání (1 .exe na řádek)"),
+            T("Automatic dimming and blackout pause while any listed app is in the foreground (e.g. mpv.exe, vlc.exe).", "Pokud je některá z uvedených aplikací v popředí, stmívání a blackout se nespustí."),
             () => cfg.IdleDim.ExcludedApps,
-            list => { cfg.IdleDim.ExcludedApps = list; _host.SaveAndApplyConfig(); Toast("Výjimky uloženy"); }));
+            list => { cfg.IdleDim.ExcludedApps = list; _host.SaveAndApplyConfig(); Toast(T("Exclusions saved", "Výjimky uloženy")); }));
         idc.Child = ids;
         page.Children.Add(idc);
 
         var fdc = MakeCard();
         var fds = new StackPanel();
         fds.Children.Add(CardTitleToggle(
-            "Focus Dimmer (ztmaví pozadí za aktivním oknem)",
-            "Vloží click-through černou vrstvu těsně za aktivní okno, takže neaktivní světlá okna a plocha zbytečně nesvítí.",
+            T("Focus Dimmer (dim everything behind active window)", "Focus Dimmer (ztmaví pozadí za aktivním oknem)"),
+            T("Places a click-through black layer strictly behind the active window so bright inactive windows stop wasting OLED luminance.", "Vloží click-through černou vrstvu těsně za aktivní okno, aby neaktivní okna zbytečně nesvítila."),
             () => cfg.FocusDim.Enabled,
             v => { cfg.FocusDim.Enabled = v; _host.SaveAndApplyConfig(); }));
         fds.Children.Add(MakeSliderRow(
-            "Síla ztmavení pozadí", "",
-            "Určuje, jak moc se má ztmavit vše za právě aktivním oknem. Vyšší hodnota znamená vyšší kontrast a úsporu OLED panelu.",
+            T("Background dim strength", "Síla ztmavení pozadí"), "",
+            T("How strongly to dim inactive windows and desktop behind the active window.", "Jak moc se má ztmavit vše za aktivním oknem."),
             10, 90, 2, () => cfg.FocusDim.Opacity * 100, v => $"{(int)v} %",
             v => { cfg.FocusDim.Opacity = Math.Round(v / 100.0, 2); _host.SaveAndApplyConfig(); }));
         fds.Children.Add(MakeDivider());
         fds.Children.Add(MakeToggleRow(
-            "Vypnout Focus Dimmer ve fullscreenu", "",
-            "Při hraní her nebo sledování filmů přes celou obrazovku dočasně vypne ztmavovací vrstvu za oknem.",
+            T("Disable Focus Dimmer in fullscreen", "Vypnout Focus Dimmer ve fullscreenu"), "",
+            T("Temporarily disables Focus Dimmer while a game or video runs fullscreen.", "Při fullscreen hře nebo videu dočasně vypne ztmavovací vrstvu za oknem."),
             () => cfg.FocusDim.DisableInFullscreen,
             v => { cfg.FocusDim.DisableInFullscreen = v; _host.SaveAndApplyConfig(); }));
         fds.Children.Add(MakeAppsBox(
-            "Vyjmuté aplikace pro Focus Dimmer",
-            "Aplikace, při jejichž aktivaci se Focus Dimmer nemá zapínat (typicky systémové součásti Windows).",
+            T("Excluded apps for Focus Dimmer", "Vyjmuté aplikace pro Focus Dimmer"),
+            T("Apps that should not trigger Focus Dimmer (typically Windows shell processes).", "Aplikace, při jejichž aktivaci se Focus Dimmer nemá zapínat."),
             () => cfg.FocusDim.ExcludedApps,
-            list => { cfg.FocusDim.ExcludedApps = list; _host.SaveAndApplyConfig(); Toast("Výjimky uloženy"); }));
+            list => { cfg.FocusDim.ExcludedApps = list; _host.SaveAndApplyConfig(); Toast(T("Exclusions saved", "Výjimky uloženy")); }));
         fdc.Child = fds;
         page.Children.Add(fdc);
         return page;
@@ -571,27 +616,29 @@ public sealed class SettingsWindow : Window
         var znMaster = MakeSyncedToggle(
             () => cfg.Zones.Enabled,
             v => { cfg.Zones.Enabled = v; _host.SaveAndApplyConfig(); },
-            "Zóny aktivní",
-            "Hlavní přepínač pro zobrazení nebo skrytí všech vlastních ztmavovacích zón (zkratka Ctrl+Alt+Z).");
+            T("Zones enabled", "Zóny aktivní"),
+            T("Master toggle for showing or hiding all custom dim zones (Ctrl+Alt+Z).", "Hlavní přepínač pro zobrazení nebo skrytí všech ztmavovacích zón (Ctrl+Alt+Z)."));
 
-        var page = PageHeader("Vlastní ztmavovací zóny", "Click-through vrstvy přes statické lišty prohlížeče, postranní panely, widgety nebo herní HUDy.", znMaster);
+        var page = PageHeader(T("Custom dim zones", "Vlastní ztmavovací zóny"),
+            T("Click-through #000000 overlays over static browser toolbars, sidebars, widgets or game HUDs.", "Click-through vrstvy přes statické lišty prohlížeče, postranní panely, widgety nebo HUDy."),
+            znMaster);
 
         var top = MakeCard();
         var ts = new StackPanel();
         ts.Children.Add(MakeToggleRow(
-            "Skrýt zóny při fullscreen aplikaci / hře", "",
-            "Automaticky vypne všechny vlastní ztmavovací zóny, když spustíš hru nebo video na celou obrazovku.",
+            T("Hide zones during fullscreen apps / games", "Skrýt zóny při fullscreen aplikaci / hře"), "",
+            T("Automatically hides custom dim zones when an app or game runs fullscreen.", "Automaticky skryje vlastní zóny při hře nebo videu na celou obrazovku."),
             () => cfg.Zones.HideInFullscreen,
             v => { cfg.Zones.HideInFullscreen = v; _host.SaveAndApplyConfig(); }));
         var row = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-        row.Children.Add(MarginBtn(MakeAccentButton("Vybrat zónu myší", () => _openPicker(),
-            "Dočasně skryje toto okno a dovolí ti natáhnout myší přesný obdélník kdekoli na obrazovce (Esc nebo pravý klik zruší).")));
+        row.Children.Add(MarginBtn(MakeAccentButton(T("Pick zone on screen", "Vybrat zónu myší"), () => _openPicker(),
+            T("Hides this window briefly and lets you drag any rectangle on screen (Esc or right-click cancels).", "Dočasně skryje okno a dovolí natáhnout myší přesný obdélník (Esc / pravý klik zruší)."))));
         foreach (var (key, label, tip) in new[]
         {
-            ("browser_top", "+ Horní lišta", "Přidá vodorovnou zónu přes horní panel prohlížeče (záložky, adresní řádek)."),
-            ("left_sidebar", "+ Levý panel", "Přidá svislou zónu podél levého okraje (např. Discord servery nebo lišta editoru)."),
-            ("right_sidebar", "+ Pravý panel", "Přidá svislou zónu podél pravého okraje monitoru."),
-            ("bottom_strip", "+ Spodní pruh", "Přidá tenkou spodní zónu (např. stavový řádek aplikace)."),
+            ("browser_top", T("+ Top bar", "+ Horní lišta"), T("Adds a horizontal dim zone across the browser toolbar.", "Přidá vodorovnou zónu přes horní panel prohlížeče.")),
+            ("left_sidebar", T("+ Left panel", "+ Levý panel"), T("Adds a vertical zone along the left edge (e.g. Discord servers or IDE sidebar).", "Přidá svislou zónu podél levého okraje.")),
+            ("right_sidebar", T("+ Right panel", "+ Pravý panel"), T("Adds a vertical zone along the right edge of the monitor.", "Přidá svislou zónu podél pravého okraje monitoru.")),
+            ("bottom_strip", T("+ Bottom strip", "+ Spodní pruh"), T("Adds a thin strip along the bottom edge (e.g. status bar).", "Přidá tenkou spodní zónu (např. stavový řádek).")),
         })
         {
             row.Children.Add(MarginBtn(MakeNeutralButton(label, () =>
@@ -601,7 +648,7 @@ public sealed class SettingsWindow : Window
                 var target = mons.FirstOrDefault(m => cfg.TargetMonitors.Contains(m.Device)) ?? mons[0];
                 _host.AddZone(AppConfig.CreatePreset(key, target));
                 RenderZones();
-                Toast("Předvolba zóny přidána");
+                Toast(T("Zone preset added", "Předvolba zóny přidána"));
             }, tip)));
         }
         ts.Children.Add(row);
@@ -610,7 +657,8 @@ public sealed class SettingsWindow : Window
 
         var listCard = MakeCard();
         var ls = new StackPanel();
-        ls.Children.Add(CardTitle("Aktivní zóny", "Každou zónu můžeš zvlášť ztmavit, dočasně vypnout nebo odstranit. Vrstvy vždy propouštějí klikání."));
+        ls.Children.Add(CardTitle(T("Active zones", "Aktivní zóny"),
+            T("Adjust opacity, toggle or remove each zone individually. All overlays pass mouse clicks through.", "Každou zónu můžeš zvlášť ztmavit, vypnout nebo smazat. Vrstvy vždy propouštějí klikání.")));
         ls.Children.Add(_zonesPanel);
         listCard.Child = ls;
         page.Children.Add(listCard);
@@ -620,27 +668,28 @@ public sealed class SettingsWindow : Window
     private UIElement BuildMonitorsPage()
     {
         var cfg = _host.Config;
-        var page = PageHeader("Monitory & hardwarový jas (DDC/CI)", "Vyber cílové OLED monitory. Pokud není vybrán žádný, ochrana působí na všechny připojené displeje.");
+        var page = PageHeader(T("Monitors & hardware brightness (DDC/CI)", "Monitory & hardwarový jas (DDC/CI)"),
+            T("Choose target OLED monitors. When none are selected, protections apply to every connected display.", "Vyber cílové OLED monitory. Pokud není vybrán žádný, ochrana působí na všechny připojené displeje."));
         page.Children.Add(_monitorsPanel);
 
         var ddcCard = MakeCard();
         var ds = new StackPanel();
         ds.Children.Add(CardTitleToggle(
-            "Automatické snížení HW jasu při nečinnosti",
-            "Pokud monitor podporuje DDC/CI, při stmívání nebo blackoutu sníží i skutečný hardwarový jas podsvícení / OLED panelu a po probuzení jej vrátí.",
+            T("Auto-drop hardware brightness when idle", "Automatické snížení HW jasu při nečinnosti"),
+            T("If your monitor supports DDC/CI, lowers actual hardware brightness during idle dimming/blackout and restores it on wake.", "Pokud monitor podporuje DDC/CI, při stmívání sníží skutečný jas a po probuzení jej vrátí."),
             () => cfg.Ddc.IdleDropEnabled,
             v => { cfg.Ddc.IdleDropEnabled = v; _host.SaveAndApplyConfig(); }));
         ds.Children.Add(MakeSliderRow(
-            "Cílový jas během nečinnosti / blackoutu",
-            "Vyžaduje podporu DDC/CI (některé monitory jej v HDR omezují).",
-            "Úroveň hardwarového jasu (0–60 %), na kterou monitor přejde během nečinnosti. Po ukončení aplikace se obnoví původní hodnota.",
+            T("Target brightness while idle / blackout", "Cílový jas během nečinnosti / blackoutu"),
+            T("Requires DDC/CI support (some monitors restrict it in HDR).", "Vyžaduje podporu DDC/CI (některé monitory jej v HDR omezují)."),
+            T("Hardware brightness (0–60%) used during idle dimming/blackout. Restored automatically on exit.", "Úroveň hardwarového jasu (0–60 %) během nečinnosti. Při ukončení se obnoví."),
             0, 60, 5, () => cfg.Ddc.IdleBrightness, v => $"{(int)v} %",
             v => { cfg.Ddc.IdleBrightness = (int)v; _host.SaveAndApplyConfig(); }));
         ds.Children.Add(MakeDivider());
         ds.Children.Add(MakeSliderRow(
-            "Krok úpravy jasu (hotkey / tray menu)",
-            "O kolik procent se jas změní jedním stiskem zkratky nebo kliknutím v menu.",
-            "Určuje velikost kroku pro globální zkratky Zvýšit/Snížit jas (výchozí Ctrl+Alt+Up / Ctrl+Alt+Down) a rychlé volby v menu u ikony v trayi.",
+            T("Brightness step (hotkey / tray menu)", "Krok úpravy jasu (hotkey / tray menu)"),
+            T("Percentage change per hotkey press or tray menu click.", "O kolik procent se jas změní jedním stiskem zkratky nebo klikem v menu."),
+            T("Step size for global Increase/Decrease brightness hotkeys (default Ctrl+Alt+Up / Ctrl+Alt+Down) and quick tray controls.", "Velikost kroku pro globální zkratky jasu a rychlé ovládání v tray menu."),
             1, 25, 1, () => cfg.Ddc.StepPercent, v => $"{(int)v} %",
             v => { cfg.Ddc.StepPercent = (int)v; _host.SaveAndApplyConfig(); }));
         ddcCard.Child = ds;
@@ -651,51 +700,71 @@ public sealed class SettingsWindow : Window
     private UIElement BuildSystemPage()
     {
         var cfg = _host.Config;
-        var page = PageHeader("Klávesové zkratky & Systém", "Pasivní Windows RegisterHotKey bez low-level hooků — šetrné k anti-cheatu ve hrách.");
+        var page = PageHeader(T("Hotkeys & System", "Klávesové zkratky & Systém"),
+            T("Passive Windows RegisterHotKey with zero low-level hooks — anti-cheat friendly.", "Pasivní Windows RegisterHotKey bez low-level hooků — šetrné k anti-cheatu ve hrách."));
 
         var hkCard = MakeCard();
         var hs = new StackPanel();
-        hs.Children.Add(CardTitle("Globální zkratky", "Klikni do pole, uprav kombinaci (např. Ctrl+Alt+B) a klikni mimo — změna se hned zaregistruje."));
+        hs.Children.Add(CardTitle(T("Global hotkeys", "Globální zkratky"),
+            T("Edit any shortcut (e.g. Ctrl+Alt+B) and press Enter or click outside to re-register immediately.", "Uprav kombinaci (např. Ctrl+Alt+B) a stiskni Enter nebo klikni mimo — změna se hned zaregistruje.")));
         hs.Children.Add(_hotkeysPanel);
         hkCard.Child = hs;
         page.Children.Add(hkCard);
 
         var hyCard = MakeCard();
         var hys = new StackPanel();
-        hys.Children.Add(CardTitle("Hygiena panelu (Pixel Refresh)", "Sleduje nepřetržitou dobu svícení OLED panelu a upozorní na vhodnou chvíli pro pauzu nebo kompenzační cyklus."));
+        hys.Children.Add(CardTitle(T("Panel hygiene (Pixel Refresh)", "Hygiena panelu (Pixel Refresh)"),
+            T("Tracks continuous OLED screen-on time and reminds you when it is time for a break or compensation cycle.", "Sleduje nepřetržitou dobu svícení OLED panelu a upozorní na vhodnou chvíli pro Pixel Refresh.")));
         hys.Children.Add(MakeToggleRow(
-            "Povolit připomínky Pixel Refresh", "",
-            "Zobrazí nevtíravé oznámení v oblasti traye, když displej svítí nepřetržitě déle než nastavený limit.",
+            T("Enable Pixel Refresh reminders", "Povolit připomínky Pixel Refresh"), "",
+            T("Shows a subtle tray notification when the display runs continuously past the reminder limit.", "Zobrazí nevtíravé oznámení v trayi po překročení nastavené doby svícení."),
             () => cfg.Hygiene.Enabled,
             v => { cfg.Hygiene.Enabled = v; _host.SaveAndApplyConfig(); }));
         hys.Children.Add(MakeDivider());
         hys.Children.Add(MakeSliderRow(
-            "Interval připomínky", "",
-            "Doba nepřetržitého provozu v minutách před upozorněním. Pro většinu OLED monitorů (včetně Alienware QD-OLED) se doporučuje 240 min (4 hod).",
+            T("Reminder interval", "Interval připomínky"), "",
+            T("Continuous runtime in minutes before reminding. 240 min (4 hours) matches most OLED panel cycles.", "Doba provozu v minutách před upozorněním (výchozí 240 min = 4 hod)."),
             30, 480, 15, () => cfg.Hygiene.ReminderMinutes, v => $"{(int)v} min",
             v => { cfg.Hygiene.ReminderMinutes = (int)v; _host.SaveAndApplyConfig(); }));
         hys.Children.Add(MakeDivider());
         hys.Children.Add(MakeSliderRow(
-            "Auto-reset po blackoutu delším než", "",
-            "Pokud je monitor v blackoutu nebo uzamčeném stavu alespoň po tuto dobu, časovač relace se automaticky vynuluje.",
+            T("Auto-reset after blackout longer than", "Auto-reset po blackoutu delším než"), "",
+            T("Automatically resets the session timer after resting in blackout or lock screen for at least this long.", "Po delším blackoutu nebo zamknutí PC se časovač relace automaticky vynuluje."),
             1, 60, 1, () => cfg.Hygiene.AutoResetBlackoutMinutes, v => $"{(int)v} min",
             v => { cfg.Hygiene.AutoResetBlackoutMinutes = (int)v; _host.SaveAndApplyConfig(); }));
         hys.Children.Add(MakeDivider());
         hys.Children.Add(MakeSliderRow(
-            "Auto-reset po spánku PC delším než", "",
-            "Pokud bylo PC uspáno alespoň po tuto dobu (typicky stačí na automatický Pixel Refresh v monitoru), časovač se vynuluje.",
+            T("Auto-reset after PC sleep longer than", "Auto-reset po spánku PC delším než"), "",
+            T("Automatically resets the session timer when waking from sleep after at least this duration.", "Pokud bylo PC uspáno alespoň po tuto dobu, časovač se automaticky vynuluje."),
             1, 60, 1, () => cfg.Hygiene.AutoResetSleepMinutes, v => $"{(int)v} min",
             v => { cfg.Hygiene.AutoResetSleepMinutes = (int)v; _host.SaveAndApplyConfig(); }));
         hyCard.Child = hys;
         page.Children.Add(hyCard);
 
         var sysCard = MakeCard();
-        sysCard.Child = MakeToggleRow(
-            "Spouštět automaticky při přihlášení do Windows",
-            @"Zapisuje pouze do uživatelského klíče HKCU\...\Run bez potřeby administrátora.",
-            "Po přihlášení do Windows spustí OledCare.exe tiše přímo do systémové lišty (tray oblasti).",
+        var sysStack = new StackPanel();
+        sysStack.Children.Add(MakeComboRow(
+            T("Language / Jazyk", "Jazyk / Language"),
+            T("Switches UI, tray menu, OSD and notifications immediately.", "Okamžitě přepne rozhraní, tray menu, OSD i oznámení."),
+            T("English is the default language. Switch to Czech anytime.", "Výchozí jazyk je angličtina. Kdykoli můžeš přepnout na češtinu."),
+            [("en", "English"), ("cs", "Čeština")],
+            () => cfg.Language,
+            v =>
+            {
+                cfg.Language = L.Normalize(v);
+                L.Current = cfg.Language;
+                _host.SaveAndApplyConfig();
+                RebuildUi("system");
+                Toast(T("Language switched to English", "Jazyk přepnut do češtiny"));
+            }));
+        sysStack.Children.Add(MakeDivider());
+        sysStack.Children.Add(MakeToggleRow(
+            T("Start automatically at Windows sign-in", "Spouštět automaticky při přihlášení do Windows"),
+            T(@"Writes only to per-user HKCU\...\Run without administrator privileges.", @"Zapisuje pouze do uživatelského klíče HKCU\...\Run bez potřeby administrátora."),
+            T("Launches OledCare.exe silently into the system tray when you sign in to Windows.", "Po přihlášení do Windows spustí OledCare.exe tiše přímo do tray oblasti."),
             () => AutostartService.IsEnabled(),
-            v => { AutostartService.SetEnabled(v); Toast(v ? "Auto-start zapnut" : "Auto-start vypnut"); });
+            v => { AutostartService.SetEnabled(v); Toast(v ? T("Auto-start enabled", "Auto-start zapnut") : T("Auto-start disabled", "Auto-start vypnut")); }));
+        sysCard.Child = sysStack;
         page.Children.Add(sysCard);
         return page;
     }
@@ -711,7 +780,7 @@ public sealed class SettingsWindow : Window
             _statusBadge.Background = Theme.WarnBg;
             _statusBadge.BorderBrush = Theme.WarnBorder;
             _statusText.Foreground = Theme.Warn;
-            _statusText.Text = "Ochrana pozastavena";
+            _statusText.Text = T("Protection paused", "Ochrana pozastavena");
         }
         else if (snap.Blackout)
         {
@@ -719,7 +788,7 @@ public sealed class SettingsWindow : Window
             _statusBadge.Background = Theme.AccentBg;
             _statusBadge.BorderBrush = Theme.AccentBorder;
             _statusText.Foreground = Theme.Accent;
-            _statusText.Text = "Blackout aktivní";
+            _statusText.Text = T("Blackout active", "Blackout aktivní");
         }
         else if (snap.Enabled)
         {
@@ -727,7 +796,7 @@ public sealed class SettingsWindow : Window
             _statusBadge.Background = Theme.AccentBg;
             _statusBadge.BorderBrush = Theme.AccentBorder;
             _statusText.Foreground = Theme.Title;
-            _statusText.Text = "Ochrana běží";
+            _statusText.Text = T("Protection active", "Ochrana běží");
         }
         else
         {
@@ -735,13 +804,13 @@ public sealed class SettingsWindow : Window
             _statusBadge.Background = Theme.Card;
             _statusBadge.BorderBrush = Theme.Border;
             _statusText.Foreground = Theme.Muted;
-            _statusText.Text = "Ochrana vypnuta";
+            _statusText.Text = T("Protection off", "Ochrana vypnuta");
         }
 
         int sm = (int)(snap.SessionActiveS / 60);
         _sessionVal.Text = $"{sm / 60}:{sm % 60:00}";
         int lm = (int)(snap.ReminderLimitS / 60);
-        _sessionSub.Text = $"Limit {lm / 60} h {lm % 60:00} m";
+        _sessionSub.Text = T($"Limit {lm / 60} h {lm % 60:00} m", $"Limit {lm / 60} h {lm % 60:00} m");
         UpdateArcGeometry(snap.SessionProgress);
 
         _kpiTodayActive.Text = FmtShort(snap.TodayActiveS);
@@ -750,16 +819,21 @@ public sealed class SettingsWindow : Window
         _kpiResets.Text = snap.RefreshSessions.ToString();
 
         _chipsPanel.Children.Clear();
-        var tbLabel = snap.TaskbarMode switch { "native" => "nativní", "aggressive" => "agresivní", _ => "vypnuto" };
+        var tbLabel = snap.TaskbarMode switch
+        {
+            "native" => T("native", "nativní"),
+            "aggressive" => T("aggressive", "agresivní"),
+            _ => T("off", "vypnuto"),
+        };
         foreach (var (k, v, on, tip) in new[]
         {
-            ("Ikony", snap.IconsHidden ? "skryté" : "viditelné", snap.IconsHidden, "Stav ikon na ploše."),
-            ("Lišta", tbLabel, snap.TaskbarMode != "off", "Aktivní režim hlavního panelu (taskbaru)."),
-            ("Blackout", snap.Blackout ? "aktivní" : "ne", snap.Blackout, "Zda jsou monitory právě překryté čistou #000000 vrstvou."),
-            ("Focus Dimmer", snap.FocusDimEnabled ? "zapnuto" : "vypnuto", snap.FocusDimEnabled, "Ztmavování neaktivních oken v pozadí."),
-            ("Zóny", $"{(snap.ZonesEnabled ? "zap" : "vyp")} ({snap.ZonesCount})", snap.ZonesEnabled && snap.ZonesCount > 0, "Stav a počet vlastních ztmavovacích zón."),
-            ("Černá tapeta", snap.BlackWallpaper ? "aktivní" : "vypnuto", snap.BlackWallpaper, "Zda je nastavena čistě černá OLED tapeta."),
-            ("Nečinnost", $"{Math.Round(snap.IdleSeconds)} s", false, "Počet sekund od posledního vstupu myši nebo klávesnice."),
+            (T("Icons", "Ikony"), snap.IconsHidden ? T("hidden", "skryté") : T("visible", "viditelné"), snap.IconsHidden, T("Desktop icon visibility state.", "Stav ikon na ploše.")),
+            (T("Taskbar", "Lišta"), tbLabel, snap.TaskbarMode != "off", T("Active taskbar hiding mode.", "Aktivní režim hlavního panelu.")),
+            ("Blackout", snap.Blackout ? T("active", "aktivní") : T("off", "ne"), snap.Blackout, T("Whether target monitors are currently blanked with #000000.", "Zda jsou monitory právě překryté čistou #000000 vrstvou.")),
+            ("Focus Dimmer", snap.FocusDimEnabled ? T("on", "zapnuto") : T("off", "vypnuto"), snap.FocusDimEnabled, T("Dimming inactive windows behind the active window.", "Ztmavování neaktivních oken v pozadí.")),
+            (T("Zones", "Zóny"), $"{(snap.ZonesEnabled ? T("on", "zap") : T("off", "vyp"))} ({snap.ZonesCount})", snap.ZonesEnabled && snap.ZonesCount > 0, T("Status and count of custom dim zones.", "Stav a počet vlastních ztmavovacích zón.")),
+            (T("Black wallpaper", "Černá tapeta"), snap.BlackWallpaper ? T("active", "aktivní") : T("off", "vypnuto"), snap.BlackWallpaper, T("Whether pure black OLED wallpaper is enabled.", "Zda je nastavena čistě černá OLED tapeta.")),
+            (T("Idle", "Nečinnost"), $"{Math.Round(snap.IdleSeconds)} s", false, T("Seconds since last mouse or keyboard input.", "Počet sekund od posledního vstupu.")),
         })
         {
             var chip = new Border
@@ -787,7 +861,7 @@ public sealed class SettingsWindow : Window
         {
             _zonesPanel.Children.Add(new TextBlock
             {
-                Text = "Zatím nemáš žádné ztmavovací zóny. Použij výběr myší nebo rychlou předvolbu výše.",
+                Text = T("No dim zones yet. Use 'Pick zone on screen' or a quick preset above.", "Zatím nemáš žádné ztmavovací zóny. Použij výběr myší nebo rychlou předvolbu výše."),
                 Foreground = Theme.Muted, FontSize = 12.5,
             });
             return;
@@ -807,7 +881,7 @@ public sealed class SettingsWindow : Window
                 Foreground = Theme.Accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 12, 0),
             };
             var sl = new Slider { Minimum = 10, Maximum = 100, Value = Math.Round(z.Opacity * 100), Width = 110 };
-            Theme.SetTip(sl, "Intenzita ztmavení této konkrétní zóny (100 % = čistě černá #000000).");
+            Theme.SetTip(sl, T("Opacity of this dim zone (100% = solid #000000).", "Intenzita ztmavení této zóny (100 % = čistě černá #000000)."));
             sl.ValueChanged += (_, e) =>
             {
                 z.Opacity = Math.Round(e.NewValue / 100.0, 2);
@@ -815,15 +889,15 @@ public sealed class SettingsWindow : Window
                 _host.SaveAndApplyConfig();
             };
             var sw = MakeStandaloneToggle(z.Enabled, v => { z.Enabled = v; _host.SaveAndApplyConfig(); },
-                "Zapne nebo dočasně skryje tuto ztmavovací zónu.");
+                T("Enable or temporarily hide this dim zone.", "Zapne nebo dočasně skryje tuto ztmavovací zónu."));
             sw.Margin = new Thickness(0, 0, 10, 0);
-            var del = MakeDangerButton("Smazat", () =>
+            var del = MakeDangerButton(T("Delete", "Smazat"), () =>
             {
                 _host.Config.Zones.Items.Remove(z);
                 _host.SaveAndApplyConfig();
                 RenderZones();
-                Toast("Zóna smazána");
-            }, "Trvale odstraní tuto ztmavovací zónu.");
+                Toast(T("Zone deleted", "Zóna smazána"));
+            }, T("Permanently remove this dim zone.", "Trvale odstraní tuto ztmavovací zónu."));
             ctrls.Children.Add(sl); ctrls.Children.Add(pctTxt); ctrls.Children.Add(sw); ctrls.Children.Add(del);
             DockPanel.SetDock(ctrls, Dock.Right);
             row.Children.Add(ctrls);
@@ -853,12 +927,13 @@ public sealed class SettingsWindow : Window
                 if (v) set.Add(m.Device); else set.Remove(m.Device);
                 _host.Config.TargetMonitors = set.ToList();
                 _host.SaveAndApplyConfig();
-            }, "Zapni pro zařazení tohoto displeje do cílové OLED ochrany. Pokud není označen žádný monitor, chrání se všechny.", "Cílit OLED ochranu");
+            }, T("Enable to target this display with OLED protection. If no display is selected, all displays are protected.", "Zapni pro zařazení displeje do cílové OLED ochrany. Pokud není vybrán žádný, chrání se všechny."),
+               T("Target OLED protection", "Cílit OLED ochranu"));
             DockPanel.SetDock(sw, Dock.Right);
             head.Children.Add(sw);
 
             var info = new StackPanel();
-            info.Children.Add(new TextBlock { Text = $"{m.FriendlyName}{(m.Primary ? " (hlavní)" : "")}", FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = Theme.Title });
+            info.Children.Add(new TextBlock { Text = $"{m.FriendlyName}{(m.Primary ? T(" (primary)", " (hlavní)") : "")}", FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = Theme.Title });
             info.Children.Add(new TextBlock { Text = $"{m.W}×{m.H}{(m.RefreshHz > 0 ? $" @ {m.RefreshHz} Hz" : "")}  •  {m.Device}", FontSize = 12, Foreground = Theme.Muted });
             head.Children.Add(info);
             st.Children.Add(head);
@@ -867,20 +942,20 @@ public sealed class SettingsWindow : Window
             if (m.DdcSupported)
             {
                 st.Children.Add(MakeSliderRow(
-                    "Hardwarový jas (DDC/CI)", "",
-                    "Přímo mění jas samotného monitoru přes kabel DisplayPort/HDMI (dxva2.dll). Uvolněním posuvníku se hodnota odešle monitoru.",
+                    T("Hardware brightness (DDC/CI)", "Hardwarový jas (DDC/CI)"), "",
+                    T("Directly adjusts monitor brightness over DisplayPort/HDMI (dxva2.dll). Applied when you release the slider.", "Přímo mění jas samotného monitoru přes kabel DisplayPort/HDMI (dxva2.dll)."),
                     0, 100, 1, () => m.Brightness ?? 50, v => $"{(int)v} %",
-                    v => { if (_host.SetMonitorBrightness(m.Index, (int)v)) Toast($"Jas nastaven na {(int)v} %"); },
+                    v => { if (_host.SetMonitorBrightness(m.Index, (int)v)) Toast(T($"Brightness set to {(int)v} %", $"Jas nastaven na {(int)v} %")); },
                     commitOnDragDone: true));
             }
             else
             {
                 var na = new TextBlock
                 {
-                    Text = "DDC/CI není na tomto monitoru / v aktuálním režimu dostupné.",
+                    Text = T("DDC/CI is unavailable on this monitor / current mode.", "DDC/CI není na tomto monitoru / v aktuálním režimu dostupné."),
                     Foreground = Theme.Muted, FontSize = 12, Margin = new Thickness(0, 4, 0, 2),
                 };
-                Theme.SetTip(na, "Některé monitory nebo KVM přepínače blokují DDC/CI (často také v režimu HDR nebo přes určité adaptéry).");
+                Theme.SetTip(na, T("Some monitors, KVM switches or HDR modes restrict DDC/CI brightness commands.", "Některé monitory, KVM přepínače nebo režimy HDR blokují DDC/CI."));
                 st.Children.Add(na);
             }
             card.Child = st;
@@ -895,7 +970,7 @@ public sealed class SettingsWindow : Window
         _flushHotkeys.Clear();
         var snap = _host.GetSnapshot();
         var map = _host.Config.Hotkeys.AsDictionary();
-        foreach (var item in HotkeyItems)
+        foreach (var item in GetHotkeyItems())
         {
             var g = new Grid { Margin = new Thickness(0, 0, 0, 8) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -915,7 +990,7 @@ public sealed class SettingsWindow : Window
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 12.5,
             };
-            Theme.SetTip(tb, $"{item.Tip}\nFormát: např. Ctrl+Alt+B, Alt+F12, Ctrl+Shift+O. Prázdné pole zkratku vypne.");
+            Theme.SetTip(tb, $"{item.Tip}\n{T("Format: e.g. Ctrl+Alt+B, Alt+F12, Ctrl+Shift+O. Leave empty to disable.", "Formát: např. Ctrl+Alt+B, Alt+F12, Ctrl+Shift+O. Prázdné pole zkratku vypne.")}");
             void Commit()
             {
                 var trimmed = tb.Text.Trim();
@@ -928,10 +1003,10 @@ public sealed class SettingsWindow : Window
             tb.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); Keyboard.ClearFocus(); } };
             _flushHotkeys.Add(Commit);
 
-            string statusTxt = "Neaktivní";
+            string statusTxt = T("Inactive", "Neaktivní");
             Brush statusCol = Theme.Muted;
             if (snap.HotkeyErrors.TryGetValue(item.Key, out var err)) { statusTxt = err; statusCol = Theme.Danger; }
-            else if (snap.RegisteredHotkeys.ContainsKey(item.Key)) { statusTxt = "Registrováno"; statusCol = Theme.Accent; }
+            else if (snap.RegisteredHotkeys.ContainsKey(item.Key)) { statusTxt = T("Registered", "Registrováno"); statusCol = Theme.Accent; }
             var st = new TextBlock { Text = statusTxt, Foreground = statusCol, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
 
             Grid.SetColumn(t, 0); Grid.SetColumn(tb, 1); Grid.SetColumn(st, 2);
@@ -964,7 +1039,6 @@ public sealed class SettingsWindow : Window
         _toastTimer.Start();
     }
 
-    // Builders
     private static StackPanel PageHeader(string title, string sub, FrameworkElement? right = null)
     {
         var page = new StackPanel();

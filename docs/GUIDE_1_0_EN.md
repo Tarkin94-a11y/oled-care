@@ -7,10 +7,12 @@
 3. Hover over any toggle, slider, dropdown, button, or `?` badge for a detailed tooltip explanation.
 
 ## Recommended setup for OLED monitors
-- **Desktop icons:** *Skrýt při nečinnosti* (`30 s`) or *Vždy skryté*.
-- **Taskbar:** *Agresivní skrytí (bez linky)* removes even the 1–2 px Windows auto-hide line. Move the mouse to the bottom edge (or press the Windows key) to reveal it.
-- **Idle dim & blackout:** e.g., soft dim at `120 s` (`62%`), full `#000000` blackout at `300 s`, moving dim clock enabled (`28`, shift every `30 s`), fullscreen ignore enabled.
-- **Custom dim zones:** click *Vybrat zónu myší* to drag over browser toolbars, Discord sidebars, or persistent HUDs.
+- **Desktop icons:** *Hide when idle* (`30 s`) or *Always hidden*.
+- **Taskbar:** *Aggressive hide (no sliver)* removes even the 1–2 px Windows auto-hide line. Move the mouse to the bottom edge (or press the Windows key) to reveal it.
+- **Idle dim & blackout:** e.g., soft dim at `120 s` (`62%`), full `#000000` blackout at `300 s`, orbiting dim clock enabled (`28`, shift every `30 s`), fullscreen pause enabled.
+- **Custom dim zones:** click *Pick zone on screen* to drag over browser toolbars, Discord sidebars, or persistent HUDs.
+- **Brightness hotkeys:** press `Ctrl+Alt+Up` / `Ctrl+Alt+Down` anytime, or right-click the tray icon → *Monitor brightness*.
+- **Language:** English by default; switch to Czech anytime under *Hotkeys & System*.
 - **Pixel Refresh reminder:** `240 min` (4 hours) matches most QD-OLED / WOLED panel cycles.
 
 ## Important limitations

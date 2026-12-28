@@ -22,6 +22,7 @@ internal static class Program
         bool ci = args.Any(a => a == "--ci");
 
         Run("Config normalization clamps bounds", TestConfigNormalize);
+        Run("Default language is English with CS switch", TestLocalization);
         Run("Zone preset creation matches monitor", TestZonePresets);
         Run("Hotkey parser valid & invalid specs", TestHotkeys);
         Run("Hygiene tracker reminder & auto-reset", TestHygiene);
@@ -77,6 +78,19 @@ internal static class Program
         Assert(Math.Abs(cfg.IdleDim.DimOpacity - 0.98) < 0.001, "IdleDim.DimOpacity clamped");
         Assert(cfg.IdleDim.ExcludedApps.Count == 1 && cfg.IdleDim.ExcludedApps[0] == "mpv.exe", "ExcludedApps cleaned");
         Assert(cfg.Zones.Items.Count == 1 && Math.Abs(cfg.Zones.Items[0].Opacity - 1.0) < 0.001, "Tiny zone filtered & opacity clamped");
+    }
+
+    private static void TestLocalization()
+    {
+        var fresh = new AppConfig();
+        Assert(fresh.Language == "en", $"Expected default 'en', got '{fresh.Language}'");
+        Assert(L.Normalize("cs") == "cs", "cs normalize");
+        Assert(L.Normalize("de") == "en", "unknown falls back to en");
+        L.Current = "en";
+        Assert(L.T("Brightness", "Jas") == "Brightness", "en text");
+        L.Current = "cs";
+        Assert(L.T("Brightness", "Jas") == "Jas", "cs text");
+        L.Current = "en";
     }
 
     private static void TestZonePresets()
@@ -228,8 +242,10 @@ internal static class Program
     private static int CaptureScreenshots(string outDir)
     {
         Directory.CreateDirectory(outDir);
-        var demoCfg = new AppConfig
+            L.Current = "en";
+            var demoCfg = new AppConfig
         {
+            Language = "en",
             Enabled = true,
             DesktopIcons = new() { Mode = "idle", IdleSeconds = 30 },
             Taskbar = new() { Mode = "aggressive" },
@@ -241,8 +257,8 @@ internal static class Program
                 Enabled = true,
                 Items =
                 [
-                    new DimZone { Name = "Horní lišta prohlížeče", MonitorDevice = @"\\.\DISPLAY1", X = 0, Y = 0, W = 3440, H = 112, Opacity = 0.72, Enabled = true },
-                    new DimZone { Name = "Levý panel Discord", MonitorDevice = @"\\.\DISPLAY1", X = 0, Y = 112, W = 280, H = 1280, Opacity = 0.64, Enabled = true },
+                    new DimZone { Name = "Browser top bar", MonitorDevice = @"\\.\DISPLAY1", X = 0, Y = 0, W = 3440, H = 112, Opacity = 0.72, Enabled = true },
+                    new DimZone { Name = "Discord left sidebar", MonitorDevice = @"\\.\DISPLAY1", X = 0, Y = 112, W = 280, H = 1280, Opacity = 0.64, Enabled = true },
                 ],
             },
         };

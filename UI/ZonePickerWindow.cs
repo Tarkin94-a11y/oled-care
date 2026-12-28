@@ -20,7 +20,7 @@ public sealed class ZonePickerWindow : Window
     public ZonePickerWindow(Action<DimZone?> onDone)
     {
         _onDone = onDone;
-        Title = "OLED Care — Výběr zóny";
+        Title = L.T("OLED Care — Select dim zone", "OLED Care — Výběr zóny");
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Topmost = true;
@@ -45,7 +45,7 @@ public sealed class ZonePickerWindow : Window
         _label.FontWeight = FontWeights.SemiBold;
         _label.Visibility = Visibility.Collapsed;
 
-        _hint.Text = "Táhni myší přes oblast, kterou chceš ztmavovat  •  Esc nebo pravý klik = zrušit";
+        _hint.Text = L.T("Drag across the area you want to dim  •  Esc or right-click to cancel", "Táhni myší přes oblast, kterou chceš ztmavovat  •  Esc nebo pravý klik = zrušit");
         _hint.Foreground = new SolidColorBrush(Color.FromRgb(185, 245, 232));
         _hint.FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI");
         _hint.FontSize = 18;
@@ -115,7 +115,7 @@ public sealed class ZonePickerWindow : Window
         var mon = MonitorService.FindMonitorForRect(mons, x, y, x + w, y + h);
         Finish(new DimZone
         {
-            Name = $"Zóna {w}×{h}",
+            Name = L.T($"Zone {w}×{h}", $"Zóna {w}×{h}"),
             MonitorDevice = mon?.Device ?? "",
             X = x, Y = y, W = w, H = h,
             Opacity = 0.72, Enabled = true,

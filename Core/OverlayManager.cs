@@ -239,7 +239,7 @@ public sealed class OverlayManager : IDisposable
     public void ShowBrightnessOsd(MonitorInfo mon, int percent, double nowS)
     {
         _osdPercent = Math.Clamp(percent, 0, 100);
-        _osdText = $"Jas: {_osdPercent} %";
+        _osdText = $"{L.T("Brightness", "Jas")}: {_osdPercent} %";
         _osdHideAtS = nowS + 1.4;
         _osdSurface ??= new Surface(ClassOsd, topmost: true);
         const int w = 220, h = 58;
@@ -329,7 +329,7 @@ public sealed class OverlayManager : IDisposable
             {
                 _lastMinute = hm;
                 _clockText = hm;
-                _clockSub = $"OLED Care • {dt:dd.MM.yyyy} • Pohyb myší probudí";
+                _clockSub = L.T($"OLED Care • {dt:yyyy-MM-dd} • Move mouse to wake", $"OLED Care • {dt:dd.MM.yyyy} • Pohyb myší probudí");
                 repaint = true;
             }
             if (_lastShift == 0 || now - _lastShift >= Math.Max(10, shiftSeconds))

@@ -75,7 +75,7 @@ public sealed class HotkeyManager
             if (string.IsNullOrWhiteSpace(spec)) continue;
             if (!TryParse(spec, out uint mods, out uint vk))
             {
-                Errors[name] = $"Neplatná zkratka: {spec}";
+                Errors[name] = L.T($"Invalid hotkey: {spec}", $"Neplatná zkratka: {spec}");
                 continue;
             }
             if (Win32.RegisterHotKey(_hwnd, nextId, mods, vk))
@@ -86,7 +86,7 @@ public sealed class HotkeyManager
             }
             else
             {
-                Errors[name] = $"Zkratku {spec} už používá jiná aplikace";
+                Errors[name] = L.T($"{spec} is already in use by another app", $"Zkratku {spec} už používá jiná aplikace");
             }
         }
     }

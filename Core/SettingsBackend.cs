@@ -47,6 +47,7 @@ public sealed class IpcSettingsBackend : ISettingsBackend
     public IpcSettingsBackend()
     {
         Config = AppConfig.Load();
+        L.Current = Config.Language;
         _cached = LoadSnapshotFromDisk();
         _poll = new System.Threading.Timer(_ =>
         {
