@@ -1,0 +1,27 @@
+# Build outputs & compiled binaries (attach EXEs to GitHub Releases instead)
+bin/
+obj/
+publish/
+dist/
+*.exe
+*.dll
+*.pdb
+*.zip
+*.sha256
+
+# Runtime sidecars / personal configs & logs — NEVER commit these
+config.json
+recovery_state.json
+stats.json
+status.json
+daemon.json
+*.log
+*.tmp
+*.lock
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env
