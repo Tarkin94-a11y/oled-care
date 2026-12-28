@@ -12,6 +12,8 @@ public static class Storage
 
     public static readonly string DataDir = ResolveDataDir();
     public static readonly string ConfigPath = Path.Combine(DataDir, "config.json");
+    public static readonly string StatusPath = Path.Combine(DataDir, "status.json");
+    public static readonly string PickedZonePath = Path.Combine(DataDir, "last_picked_zone.json");
     public static readonly string RecoveryPath = Path.Combine(DataDir, "recovery_state.json");
     public static readonly string StatsPath = Path.Combine(DataDir, "stats.json");
     public static readonly string AssetsDir = Path.Combine(DataDir, "assets");

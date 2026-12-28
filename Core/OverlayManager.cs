@@ -82,6 +82,10 @@ public sealed class OverlayManager : IDisposable
     private readonly Dictionary<string, Surface> _dimSurfaces = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Surface> _focusSurfaces = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Surface> _zoneSurfaces = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<nint> _ownedCache = new();
+    private readonly HashSet<string> _activeDevCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _wantedZoneCache = new();
+    private readonly List<string> _removeKeyCache = new();
 
     private bool _clockEnabled;
     private int _clockLevel = 28;
@@ -180,11 +184,11 @@ public sealed class OverlayManager : IDisposable
 
     public HashSet<nint> OwnedHwnds()
     {
-        var set = new HashSet<nint>();
-        foreach (var s in _dimSurfaces.Values) if (s.Hwnd != 0) set.Add(s.Hwnd);
-        foreach (var s in _focusSurfaces.Values) if (s.Hwnd != 0) set.Add(s.Hwnd);
-        foreach (var s in _zoneSurfaces.Values) if (s.Hwnd != 0) set.Add(s.Hwnd);
-        return set;
+        _ownedCache.Clear();
+        foreach (var s in _dimSurfaces.Values) if (s.Hwnd != 0) _ownedCache.Add(s.Hwnd);
+        foreach (var s in _focusSurfaces.Values) if (s.Hwnd != 0) _ownedCache.Add(s.Hwnd);
+        foreach (var s in _zoneSurfaces.Values) if (s.Hwnd != 0) _ownedCache.Add(s.Hwnd);
+        return _ownedCache;
     }
 
     public ForegroundInfo InspectForeground(List<MonitorInfo> monitors, HashSet<nint> ownHwnds)
@@ -223,8 +227,11 @@ public sealed class OverlayManager : IDisposable
             return;
         }
 
-        var active = targets.Select(m => m.Device).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var dev in _dimSurfaces.Keys.Where(k => !active.Contains(k)).ToList())
+        _activeDevCache.Clear();
+        foreach (var m in targets) _activeDevCache.Add(m.Device);
+        _removeKeyCache.Clear();
+        foreach (var k in _dimSurfaces.Keys) if (!_activeDevCache.Contains(k)) _removeKeyCache.Add(k);
+        foreach (var dev in _removeKeyCache)
         {
             _dimSurfaces[dev].Destroy();
             _dimSurfaces.Remove(dev);
@@ -285,8 +292,11 @@ public sealed class OverlayManager : IDisposable
         var root = Win32.GetAncestor(fg.Hwnd, Win32.GA_ROOTOWNER);
         var anchor = (root != 0 && !ShellIgnoreClasses.Contains(Win32.GetClassName(root))) ? root : fg.Hwnd;
 
-        var active = targets.Select(m => m.Device).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var dev in _focusSurfaces.Keys.Where(k => !active.Contains(k)).ToList())
+        _activeDevCache.Clear();
+        foreach (var m in targets) _activeDevCache.Add(m.Device);
+        _removeKeyCache.Clear();
+        foreach (var k in _focusSurfaces.Keys) if (!_activeDevCache.Contains(k)) _removeKeyCache.Add(k);
+        foreach (var dev in _removeKeyCache)
         {
             _focusSurfaces[dev].Destroy();
             _focusSurfaces.Remove(dev);
@@ -309,11 +319,11 @@ public sealed class OverlayManager : IDisposable
             foreach (var s in _zoneSurfaces.Values) s.Hide();
             return;
         }
-        var wanted = new HashSet<string>();
+        _wantedZoneCache.Clear();
         foreach (var z in zones)
         {
             if (!z.Enabled) continue;
-            wanted.Add(z.Id);
+            _wantedZoneCache.Add(z.Id);
             if (!_zoneSurfaces.TryGetValue(z.Id, out var s))
             {
                 s = new Surface(ClassBlack, topmost: true);
@@ -321,7 +331,9 @@ public sealed class OverlayManager : IDisposable
             }
             s.Show(z.X, z.Y, z.W, z.H, z.Opacity);
         }
-        foreach (var id in _zoneSurfaces.Keys.Where(k => !wanted.Contains(k)).ToList())
+        _removeKeyCache.Clear();
+        foreach (var k in _zoneSurfaces.Keys) if (!_wantedZoneCache.Contains(k)) _removeKeyCache.Add(k);
+        foreach (var id in _removeKeyCache)
         {
             _zoneSurfaces[id].Destroy();
             _zoneSurfaces.Remove(id);

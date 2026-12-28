@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.1 — 2026-12-28
+- **Massive background RAM optimization (96.5% reduction in Task Manager Private Working Set):**
+  - Split the single `OledCare.exe` into an ultra-lean pure Win32 tray daemon (never loads WPF, `wpfgfx_cor3`, `D3DCompiler_47`, `d3d9.dll`, or GPU driver DLLs) and on-demand child processes for Settings (`--settings-ui`) and Zone Picker (`--zone-picker`). Closing Settings returns 100% of WPF/Direct3D9 memory immediately to Windows.
+  - Added GC & runtime memory tuning (`ConcurrentGarbageCollection=false`, `RetainVMGarbageCollection=false`, `TieredPGO=false`, `GarbageCollectionAdaptationMode=0`) and one-time post-init working-set trim.
+  - Eliminated per-tick collection allocations in `DaemonHost` and `OverlayManager`, switched to adaptive `250 ms` / `1000 ms` polling, and wrote `status.json` only while Settings is open.
+  - Measured on Windows 11 x64: **Task Manager Private Working Set dropped from `81.9 MB` (post-Settings) to `2.2 MB` at startup / `2.9 MB` post-Settings** (Working Set: `188.6 MB` → `11.5–13.5 MB`, Private Bytes: `122.7 MB` → `10.2 MB`, `0` WPF/GPU DLLs loaded in daemon).
+
 ## v1.0.0 — 2026-12-28
 - Initial native C# / .NET 8 single-file Windows x64 release (`OledCare.exe`, ~491 KB).
 - Completely redesigned OLED-black (`#000000`) WPF settings interface:

@@ -267,7 +267,7 @@ public sealed class HotkeysConfig
 public sealed class MonitorInfo
 {
     public int Index { get; set; }
-    public nint HMonitor { get; set; }
+    [JsonIgnore] public nint HMonitor { get; set; }
     public string Device { get; set; } = "";
     public string FriendlyName { get; set; } = "";
     public int RefreshHz { get; set; }
@@ -306,4 +306,29 @@ public sealed class StatsData
     [JsonPropertyName("total_protected_s")] public double TotalProtectedS { get; set; }
     [JsonPropertyName("total_blackouts")] public int TotalBlackouts { get; set; }
     [JsonPropertyName("refresh_sessions")] public int RefreshSessions { get; set; }
+}
+
+public sealed class DaemonSnapshot
+{
+    public bool Enabled { get; set; }
+    public bool Paused { get; set; }
+    public bool Blackout { get; set; }
+    public bool IdleDim { get; set; }
+    public bool IconsHidden { get; set; }
+    public string TaskbarMode { get; set; } = "off";
+    public bool FocusDimEnabled { get; set; }
+    public bool ZonesEnabled { get; set; }
+    public int ZonesCount { get; set; }
+    public bool BlackWallpaper { get; set; }
+    public double IdleSeconds { get; set; }
+    public double SessionActiveS { get; set; }
+    public double ReminderLimitS { get; set; }
+    public double SessionProgress { get; set; }
+    public double TodayActiveS { get; set; }
+    public double TodayProtectedS { get; set; }
+    public int TodayBlackouts { get; set; }
+    public int RefreshSessions { get; set; }
+    public List<MonitorInfo> Monitors { get; set; } = new();
+    public Dictionary<string, string> RegisteredHotkeys { get; set; } = new();
+    public Dictionary<string, string> HotkeyErrors { get; set; } = new();
 }

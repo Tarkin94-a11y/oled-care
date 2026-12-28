@@ -33,7 +33,7 @@ public sealed class SettingsWindow : Window
         ("panic_restore", "Nouzové obnovení vše", "Okamžitě vypne všechny vrstvy a vrátí taskbar, ikony, tapetu i jas do výchozího stavu."),
     ];
 
-    private readonly DaemonHost _host;
+    private readonly ISettingsBackend _host;
     private readonly Action _openPicker;
     private readonly Action _exitApp;
     private readonly Dictionary<string, Button> _navButtons = new();
@@ -62,7 +62,7 @@ public sealed class SettingsWindow : Window
     private System.Windows.Threading.DispatcherTimer? _toastTimer;
     private string _activeTab = "overview";
 
-    public SettingsWindow(DaemonHost host, Action openPicker, Action exitApp)
+    public SettingsWindow(ISettingsBackend host, Action openPicker, Action exitApp)
     {
         _host = host;
         _openPicker = openPicker;
@@ -95,6 +95,8 @@ public sealed class SettingsWindow : Window
         Closing += (_, _) => FlushPendingEdits();
         Closed += (_, _) => _host.StateChanged -= OnHostStateChanged;
     }
+
+    public SettingsWindow(DaemonHost host, Action openPicker, Action exitApp) : this(new InProcessSettingsBackend(host), openPicker, exitApp) { }
 
     private void OnHostStateChanged() => Dispatcher.BeginInvoke(RefreshLive);
 

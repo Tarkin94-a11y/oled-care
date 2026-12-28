@@ -28,9 +28,13 @@ All 6 tabs were rendered offscreen via `RenderTargetBitmap` and inspected visual
   6. Added `FlushPendingEdits` for excluded apps and hotkey fields on window close, and eliminated redundant `OwnedHwnds()` allocation inside `OverlayManager.UpdateFocus`.
 
 ## Runtime Measurements
-- Single-file EXE size: `490.6 KB` (`win-x64`, framework-dependent `.NET 8`, includes 7-size embedded icon `16`–`256 px`)
-- Background tray daemon (before opening Settings): `13.9 MB` private / `48 MB` working set
-- Clean shutdown via `WM_QUIT_RESTORE`: `ExitCode 0`, `dirty: false`, zero log errors
+- Single-file EXE size: `496.3 KB` (`win-x64`, framework-dependent `.NET 8`, includes 7-size embedded icon `16`–`256 px`)
+- **v1.0.0** (combined WPF + daemon): `81.9 MB` Private WS / `188.6 MB` WS / `122.7 MB` Private Bytes after opening Settings (`d3d9.dll`, `nvd3dumx.dll`, `wpfgfx_cor3.dll` loaded)
+- **v1.0.1** (pure Win32 daemon + on-demand `--settings-ui` child process + GC tuning):
+  - Tray start: **`2.2 MB` Private WS** / `11.5 MB` WS / `10.2 MB` Private Bytes (`0` WPF/GPU DLLs)
+  - Settings open (separate short-lived process): `129.1 MB` WS — exits cleanly on close
+  - Post-Settings daemon: **`2.9 MB` Private WS** / `13.5 MB` WS / `10.2 MB` Private Bytes (`0` WPF/GPU DLLs)
+- Clean shutdown via `WM_QUIT_RESTORE`: `ExitCode 0`, zero log errors
 
 ## Known Limitations
 - Fullscreen HDR rendering of semi-transparent layered overlays and aggressive taskbar hiding depend on Windows compositor behavior and should be spot-checked per monitor firmware/HDR configuration.

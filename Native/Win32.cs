@@ -28,6 +28,10 @@ public static class Win32
     public const int WM_TRAYICON = WM_APP + 1;
     public const int WM_OPEN_SETTINGS = WM_APP + 2;
     public const int WM_QUIT_RESTORE = WM_APP + 3;
+    public const int WM_RELOAD_CONFIG = WM_APP + 4;
+    public const int WM_ACTION = WM_APP + 5;
+    public const int WM_ZONE_PICKED = WM_APP + 6;
+    public const int WM_SET_BRIGHTNESS = WM_APP + 7;
 
     public const int PBT_APMSUSPEND = 0x0004;
     public const int PBT_APMRESUMESUSPEND = 0x0007;
@@ -127,6 +131,17 @@ public static class Win32
 
     [StructLayout(LayoutKind.Sequential)]
     public struct POINT { public int X, Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MSG
+    {
+        public nint hwnd;
+        public uint message;
+        public nuint wParam;
+        public nint lParam;
+        public uint time;
+        public POINT pt;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT
@@ -334,6 +349,10 @@ public static class Win32
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT lpPoint);
     [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
     [DllImport("user32.dll")] public static extern bool PostMessageW(nint hwnd, uint msg, nuint wParam, nint lParam);
+    [DllImport("user32.dll")] public static extern int GetMessageW(out MSG lpMsg, nint hWnd, uint wMsgFilterMin, uint wMsgFilterMax);
+    [DllImport("user32.dll")] public static extern bool TranslateMessage(ref MSG lpMsg);
+    [DllImport("user32.dll")] public static extern nint DispatchMessageW(ref MSG lpMsg);
+    [DllImport("user32.dll")] public static extern void PostQuitMessage(int nExitCode);
     [DllImport("user32.dll")] public static extern nuint SetTimer(nint hwnd, nuint nIDEvent, uint uElapse, nint lpTimerFunc);
     [DllImport("user32.dll")] public static extern bool KillTimer(nint hwnd, nuint uIDEvent);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(nint hwnd, int id, uint fsModifiers, uint vk);
@@ -370,6 +389,8 @@ public static class Win32
     [DllImport("kernel32.dll")] public static extern nint OpenProcess(uint dwDesiredAccess, bool bInheritHandle, uint dwProcessId);
     [DllImport("kernel32.dll")] public static extern bool CloseHandle(nint hObject);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern bool QueryFullProcessImageNameW(nint hProcess, uint dwFlags, StringBuilder lpExeName, ref uint lpdwSize);
+    [DllImport("kernel32.dll")] public static extern nint GetCurrentProcess();
+    [DllImport("kernel32.dll")] public static extern bool SetProcessWorkingSetSize(nint hProcess, nint dwMinimumWorkingSetSize, nint dwMaximumWorkingSetSize);
 
     // gdi32
     [DllImport("gdi32.dll")] public static extern nint CreateSolidBrush(uint color);

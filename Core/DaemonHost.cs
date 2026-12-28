@@ -4,35 +4,11 @@ using OledCare.Native;
 
 namespace OledCare.Core;
 
-public sealed class DaemonSnapshot
-{
-    public bool Enabled { get; init; }
-    public bool Paused { get; init; }
-    public bool Blackout { get; init; }
-    public bool IdleDim { get; init; }
-    public bool IconsHidden { get; init; }
-    public string TaskbarMode { get; init; } = "off";
-    public bool FocusDimEnabled { get; init; }
-    public bool ZonesEnabled { get; init; }
-    public int ZonesCount { get; init; }
-    public bool BlackWallpaper { get; init; }
-    public double IdleSeconds { get; init; }
-    public double SessionActiveS { get; init; }
-    public double ReminderLimitS { get; init; }
-    public double SessionProgress { get; init; }
-    public double TodayActiveS { get; init; }
-    public double TodayProtectedS { get; init; }
-    public int TodayBlackouts { get; init; }
-    public int RefreshSessions { get; init; }
-    public List<MonitorInfo> Monitors { get; init; } = new();
-    public Dictionary<string, string> RegisteredHotkeys { get; init; } = new();
-    public Dictionary<string, string> HotkeyErrors { get; init; } = new();
-}
-
 public sealed class DaemonHost : IDisposable
 {
     private const nuint TimerFastId = 1;
     private const uint FastIntervalMs = 250;
+    private const uint SlowIntervalMs = 1000;
 
     public AppConfig Config { get; private set; }
     public event Action? StateChanged;
@@ -51,6 +27,9 @@ public sealed class DaemonHost : IDisposable
 
     private nint _hwnd;
     private List<MonitorInfo> _monitors;
+    private HashSet<string>? _targetDeviceCache;
+    private List<MonitorInfo> _targetMonitorCache = new();
+    private uint _activeTimerMs;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
 
     private bool _manualBlackout;
@@ -95,22 +74,62 @@ public sealed class DaemonHost : IDisposable
         if (origIcons.HasValue) _recovery.RecordOnce("desktop_icons_visible", origIcons.Value);
         _taskbar.BackupOriginalState();
 
+        RebuildTargetCaches();
         ApplyConfigSideEffects();
         _lastTickS = NowS();
-        Win32.SetTimer(_hwnd, TimerFastId, FastIntervalMs, 0);
+        UpdateTimerInterval();
 
         var names = string.Join(", ", _monitors.Take(2).Select(m => m.FriendlyName));
         _tray.Notify("OLED Care spuštěn", $"Ochrana aktivní ({names}). Pravým klikem otevřeš menu.");
+        TrimWorkingSet();
+    }
+
+    public void RunMessageLoop()
+    {
+        while (Win32.GetMessageW(out var msg, 0, 0, 0) > 0)
+        {
+            Win32.TranslateMessage(ref msg);
+            Win32.DispatchMessageW(ref msg);
+        }
+    }
+
+    public static void TrimWorkingSet()
+    {
+        try
+        {
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            Win32.SetProcessWorkingSetSize(Win32.GetCurrentProcess(), -1, -1);
+        }
+        catch { }
+    }
+
+    private void RebuildTargetCaches()
+    {
+        _targetDeviceCache = Config.TargetMonitors.Count > 0
+            ? Config.TargetMonitors.ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : null;
+        _targetMonitorCache = MonitorService.FilterTargets(_monitors, Config.TargetMonitors);
+    }
+
+    private void UpdateTimerInterval()
+    {
+        bool needFast = Config.Enabled && !IsPaused()
+            && (Config.Taskbar.Mode == "aggressive" || _blackoutActive || Config.FocusDim.Enabled);
+        uint want = needFast ? FastIntervalMs : SlowIntervalMs;
+        if (want != _activeTimerMs && _hwnd != 0)
+        {
+            Win32.SetTimer(_hwnd, TimerFastId, want, 0);
+            _activeTimerMs = want;
+        }
     }
 
     public nint Hwnd => _hwnd;
     private double NowS() => _clock.Elapsed.TotalSeconds;
     private bool IsPaused() => _pausedUntilS > NowS();
-
-    private HashSet<string>? TargetDeviceSet() =>
-        Config.TargetMonitors.Count > 0 ? Config.TargetMonitors.ToHashSet(StringComparer.OrdinalIgnoreCase) : null;
-
-    private List<MonitorInfo> TargetMonitors() => MonitorService.FilterTargets(_monitors, Config.TargetMonitors);
+    private HashSet<string>? TargetDeviceSet() => _targetDeviceCache;
+    private List<MonitorInfo> TargetMonitors() => _targetMonitorCache;
 
     private void CreateMessageWindow()
     {
@@ -191,12 +210,15 @@ public sealed class DaemonHost : IDisposable
     public void RefreshMonitors()
     {
         _monitors = MonitorService.EnumerateMonitors(includeDdc: true);
+        RebuildTargetCaches();
         _taskbar.RefreshHandles(NowS());
+        WriteStatusFile();
         RaiseChanged();
     }
 
     public void ApplyConfigSideEffects()
     {
+        RebuildTargetCaches();
         if (!Config.Enabled || IsPaused())
         {
             _taskbar.ApplyMode("off", null, NowS());
@@ -204,7 +226,9 @@ public sealed class DaemonHost : IDisposable
             WallpaperService.Restore(_recovery);
             _overlays.HideAll();
             RestoreDdcIfDropped();
+            UpdateTimerInterval();
             UpdateTooltip();
+            WriteStatusFile();
             RaiseChanged();
             return;
         }
@@ -220,8 +244,19 @@ public sealed class DaemonHost : IDisposable
             if (_iconsHiddenByUs) SetIconsHidden(false);
 
         _hotkeys.RegisterMap(Config.Hotkeys.AsDictionary());
+        UpdateTimerInterval();
         UpdateTooltip();
+        WriteStatusFile();
         RaiseChanged();
+    }
+
+    public void WriteStatusFile()
+    {
+        try
+        {
+            Storage.AtomicWriteJson(Storage.StatusPath, GetSnapshot());
+        }
+        catch { }
     }
 
     public void ExecuteAction(TrayAction action)
@@ -293,7 +328,9 @@ public sealed class DaemonHost : IDisposable
                 ExitRequested?.Invoke();
                 return;
         }
+        UpdateTimerInterval();
         UpdateTooltip();
+        WriteStatusFile();
         RaiseChanged();
     }
 
@@ -517,10 +554,11 @@ public sealed class DaemonHost : IDisposable
             _tray.Notify("OLED Care — Čas na Pixel Refresh", $"Displej svítí nepřetržitě {mins / 60} h {mins % 60:00} m. Zvaž krátkou pauzu nebo údržbu panelu.");
         }
 
-        if (++_statusDivider >= 8)
+        if (++_statusDivider >= (_activeTimerMs <= FastIntervalMs ? 8 : 2))
         {
             _statusDivider = 0;
             UpdateTooltip();
+            if (Win32.FindWindowW(null, "OLED Care — Nastavení") != 0) WriteStatusFile();
             RaiseChanged();
         }
     }
@@ -576,6 +614,43 @@ public sealed class DaemonHost : IDisposable
         if (msg == Win32.WM_OPEN_SETTINGS)
         {
             OpenSettingsRequested?.Invoke();
+            return 0;
+        }
+        if (msg == Win32.WM_RELOAD_CONFIG)
+        {
+            Config = AppConfig.Load();
+            ApplyConfigSideEffects();
+            return 0;
+        }
+        if (msg == Win32.WM_ACTION)
+        {
+            if (Enum.IsDefined(typeof(TrayAction), (int)wParam))
+                ExecuteAction((TrayAction)(int)wParam);
+            return 0;
+        }
+        if (msg == Win32.WM_SET_BRIGHTNESS)
+        {
+            SetMonitorBrightness((int)wParam, (int)lParam);
+            WriteStatusFile();
+            return 0;
+        }
+        if (msg == Win32.WM_ZONE_PICKED)
+        {
+            try
+            {
+                if (File.Exists(Storage.PickedZonePath))
+                {
+                    var zone = Storage.LoadJson<DimZone>(Storage.PickedZonePath, () => new DimZone { W = 0, H = 0 });
+                    File.Delete(Storage.PickedZonePath);
+                    if (zone.W >= 4 && zone.H >= 4) AddZone(zone);
+                }
+            }
+            catch { }
+            return 0;
+        }
+        if (msg == Win32.WM_DESTROY)
+        {
+            Win32.PostQuitMessage(0);
             return 0;
         }
         if (msg == Win32.WM_DISPLAYCHANGE)
