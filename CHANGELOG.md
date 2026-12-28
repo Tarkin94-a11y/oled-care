@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.1.0 — Unreleased
+## v1.1.0 — 2026-12-28
 - Keep failed restores pending. Capture brightness again for each automatic cycle. Leave untouched desktop icons alone.
 - Pause protection until explicit Resume after Panic, including across restarts.
 - Serialize DDC/CI work off the tray thread and combine rapid requests.

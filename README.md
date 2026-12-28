@@ -47,7 +47,7 @@ The tray uses Win32. WPF runs separately for setup and settings. [Release notes]
 
 The portable EXE is unsigned. Keep Windows protections enabled and verify the SHA-256 checksum attached to the release.
 
-**[Previous release v1.0.3 for Windows x64](https://github.com/Tarkin94-a11y/oled-care/releases/tag/v1.0.3)** · [Build from source](#build-from-source) · [Screenshots](#screenshots)
+**[Download v1.1.0 for Windows x64](https://github.com/Tarkin94-a11y/oled-care/releases/tag/v1.1.0)** · [Build from source](#build-from-source) · [Screenshots](#screenshots)
 
 ## Features
 
