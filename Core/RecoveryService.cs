@@ -1,8 +1,10 @@
+using System.Runtime.CompilerServices;
+
 namespace OledCare.Core;
 
 public sealed class RecoveryService
 {
-    public RecoveryState State { get; private set; }
+    public RecoveryState State { get; }
 
     public RecoveryService()
     {
@@ -12,93 +14,104 @@ public sealed class RecoveryService
 
     public bool IsDirty => State.Dirty;
 
-    private void Flush() => Storage.AtomicWriteJson(Storage.RecoveryPath, State);
+    private void Flush()
+    {
+        State.Dirty = State.DesktopIconsVisible.HasValue || State.TaskbarAppbarState.HasValue ||
+            State.OriginalWallpaper != null || State.OriginalBrightness.Count > 0;
+        Storage.AtomicWriteJson(Storage.RecoveryPath, State);
+    }
 
+    [MethodImpl(MethodImplOptions.Synchronized)]
     public void RecordOnce(string key, object value)
     {
         switch (key)
         {
             case "desktop_icons_visible" when State.DesktopIconsVisible is null && value is bool b:
-                State.DesktopIconsVisible = b; State.Dirty = true; Flush(); break;
+                State.DesktopIconsVisible = b; Flush(); break;
             case "taskbar_appbar_state" when State.TaskbarAppbarState is null && value is int i:
-                State.TaskbarAppbarState = i; State.Dirty = true; Flush(); break;
+                State.TaskbarAppbarState = i; Flush(); break;
             case "original_wallpaper" when State.OriginalWallpaper is null && value is string s:
-                State.OriginalWallpaper = s; State.Dirty = true; Flush(); break;
+                State.OriginalWallpaper = s; Flush(); break;
         }
     }
 
+    [MethodImpl(MethodImplOptions.Synchronized)]
     public void RecordBrightnessOnce(string device, int brightness)
     {
         if (!State.OriginalBrightness.ContainsKey(device))
         {
             State.OriginalBrightness[device] = brightness;
-            State.Dirty = true;
-            Flush();
+            try { Flush(); }
+            catch { State.OriginalBrightness.Remove(device); throw; }
         }
     }
 
-    public void ClearWallpaper()
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void ClearWallpaper() { State.OriginalWallpaper = null; Flush(); }
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void ClearIcons() { State.DesktopIconsVisible = null; Flush(); }
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    private void ClearTaskbar() { State.TaskbarAppbarState = null; Flush(); }
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void ClearBrightness(string device)
     {
-        if (State.OriginalWallpaper is not null)
+        if (State.OriginalBrightness.Remove(device)) Flush();
+    }
+
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public int? Original(string device) =>
+        State.OriginalBrightness.TryGetValue(device, out int value) ? value : null;
+
+    public bool RestoreIcons()
+    {
+        if (State.DesktopIconsVisible is not bool visible) return true;
+        if (!DesktopIcons.SetVisible(visible)) return false;
+        ClearIcons();
+        return true;
+    }
+
+    public bool RestoreBar()
+    {
+        if (State.TaskbarAppbarState is not int value) return true;
+        if (Native.Win32.FindWindowW("Shell_TrayWnd", null) == 0) return false;
+        TaskbarController.SetAppBarState(value);
+        if (TaskbarController.GetAppBarState() != value) return false;
+        ClearTaskbar();
+        return true;
+    }
+
+    public List<string> RestoreDesktop()
+    {
+        var result = new List<string>();
+        void Attempt(Func<bool> restore, string label)
         {
-            State.OriginalWallpaper = null;
-            Flush();
+            try { if (restore()) result.Add(label); }
+            catch (Exception ex) { Storage.Log("WARN", $"{label}: {ex.Message}"); }
         }
-    }
-
-    public void ClearAll()
-    {
-        State = new RecoveryState();
-        Flush();
+        if (State.DesktopIconsVisible.HasValue)
+            Attempt(RestoreIcons, L.T("Desktop icons restored", "Ikony obnoveny"));
+        if (State.TaskbarAppbarState.HasValue)
+            Attempt(() => { TaskbarController.ShowAllTaskbars(); return RestoreBar(); },
+                L.T("Taskbar restored", "Hlavní panel obnoven"));
+        if (State.OriginalWallpaper != null)
+            Attempt(() => WallpaperService.Restore(this), L.T("Wallpaper restored", "Tapeta obnovena"));
+        return result;
     }
 
     public static List<string> RestoreFromDisk()
     {
-        var actions = new List<string>();
         var rec = new RecoveryService();
-
-        try
-        {
-            bool targetVis = rec.State.DesktopIconsVisible ?? true;
-            DesktopIcons.SetVisible(targetVis);
-            actions.Add(targetVis
-                ? L.T("Desktop icons shown", "Ikony na ploše zobrazeny")
-                : L.T("Desktop icons restored to previous (hidden) state", "Ikony vráceny do původního (skrytého) stavu"));
-        }
-        catch (Exception ex) { Storage.Log("WARN", $"Restore icons: {ex.Message}"); }
-
-        try
-        {
-            TaskbarController.ShowAllTaskbars();
-            if (rec.State.TaskbarAppbarState.HasValue)
-                TaskbarController.SetAppBarState(rec.State.TaskbarAppbarState.Value);
-            actions.Add(L.T("Taskbar restored", "Hlavní panel (taskbar) obnoven"));
-        }
-        catch (Exception ex) { Storage.Log("WARN", $"Restore taskbar: {ex.Message}"); }
-
-        if (rec.State.OriginalWallpaper is not null)
-        {
-            try
-            {
-                WallpaperService.SetWallpaperPath(rec.State.OriginalWallpaper);
-                actions.Add(L.T("Original wallpaper restored", "Původní tapeta obnovena"));
-            }
-            catch (Exception ex) { Storage.Log("WARN", $"Restore wallpaper: {ex.Message}"); }
-        }
-
+        var result = rec.RestoreDesktop();
         if (rec.State.OriginalBrightness.Count > 0)
-        {
-            var mons = MonitorService.EnumerateMonitors(includeDdc: false);
-            int restored = 0;
-            foreach (var (dev, val) in rec.State.OriginalBrightness)
-            {
-                var mon = mons.FirstOrDefault(m => m.Device.Equals(dev, StringComparison.OrdinalIgnoreCase));
-                if (mon is not null && DdcService.SetBrightness(mon.HMonitor, val)) restored++;
-            }
-            if (restored > 0) actions.Add(L.T($"DDC/CI brightness restored on {restored} monitor(s)", $"Jas DDC/CI obnoven na {restored} monitoru/ech"));
-        }
-
-        rec.ClearAll();
-        return actions;
+            foreach (var m in MonitorService.EnumerateMonitors(false))
+                if (rec.Original(m.Device) is int v && DdcService.SetBrightness(m.HMonitor, v))
+                {
+                    rec.ClearBrightness(m.Device);
+                    result.Add($"{m.FriendlyName}: {v}%");
+                }
+        if (rec.IsDirty) result.Add(L.T("Some changes are still pending. Reconnect displays and retry.",
+            "Část změn čeká na obnovu. Připoj monitory a zkus to znovu."));
+        else if (result.Count == 0) result.Add(L.T("No pending changes.", "Žádné změny k obnovení."));
+        return result;
     }
 }

@@ -17,7 +17,7 @@ public static class Program
             return RunRestore();
 
         if (args.Any(a => a.Equals("--settings-ui", StringComparison.OrdinalIgnoreCase)))
-            return RunSettingsUi();
+            return RunSettingsUi(args.Contains("--welcome"));
 
         if (args.Any(a => a.Equals("--zone-picker", StringComparison.OrdinalIgnoreCase)))
             return RunZonePicker();
@@ -57,6 +57,7 @@ public static class Program
 
         try
         {
+            bool first = !File.Exists(Storage.ConfigPath);
             host = new DaemonHost();
             host.OpenSettingsRequested += () =>
             {
@@ -69,10 +70,10 @@ public static class Program
             host.PickZoneRequested += () => SpawnSelf("--zone-picker");
             host.ExitRequested += Shutdown;
 
-            if (openSettingsOnStart)
+            if (first || openSettingsOnStart)
             {
                 host.WriteStatusFile();
-                SpawnSelf("--settings-ui");
+                SpawnSelf(first ? "--settings-ui --welcome" : "--settings-ui");
             }
 
             host.RunMessageLoop();
@@ -90,7 +91,7 @@ public static class Program
     /// On-demand WPF Settings window running in its own process.
     /// Closing this window frees 100% of WPF/Direct3D9 memory immediately back to Windows.
     /// </summary>
-    private static int RunSettingsUi()
+    private static int RunSettingsUi(bool welcome)
     {
         if (FocusExistingSettings()) return 0;
 
@@ -132,6 +133,7 @@ public static class Program
         app.MainWindow = win;
         win.Show();
         win.Activate();
+        if (welcome) win.Dispatcher.BeginInvoke(win.Welcome);
         app.Run();
         return 0;
     }
@@ -166,12 +168,17 @@ public static class Program
                 Thread.Sleep(100);
             }
         }
+        if (Win32.FindWindowW(Storage.DaemonWindowClass, Storage.DaemonWindowTitle) != 0)
+        {
+            MessageBox.Show("OLED Care is still closing. / OLED Care se ještě ukončuje.");
+            return 1;
+        }
         var cfg = AppConfig.Load();
         L.Current = cfg.Language;
         var actions = RecoveryService.RestoreFromDisk();
         MessageBox.Show(
             string.Join(Environment.NewLine, actions.Select(a => "• " + a)),
-            L.T("OLED Care — Restore complete", "OLED Care — Obnova dokončena"),
+            L.T("OLED Care — Restore", "OLED Care — Obnova"),
             MessageBoxButton.OK,
             MessageBoxImage.Information);
         return 0;

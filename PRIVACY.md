@@ -1,8 +1,11 @@
 # Privacy and local data
 
-**OLED Care** is **100% offline**. It makes zero network requests, opens zero listening TCP/UDP ports, requires no account, and collects no telemetry or analytics.
+The tray process works offline. There is no telemetry, account or listening port. Only clicking **Check for updates** in Settings makes an HTTPS request to GitHub for the latest release. GitHub receives the connection IP address and an OLED-Care user agent. No settings, display data or app names are sent. Opening the release page is a separate choice.
 
-All local state is stored exclusively under `%LOCALAPPDATA%\OledCare\`:
+Exported JSON includes app names, display selections, zones and hotkeys. It excludes statistics and recovery data. Only import backups you trust.
+
+Apart from user-selected exports, local data is stored under `%LOCALAPPDATA%\OledCare\`:
+- `paused.flag` — keeps emergency pause active until Resume.
 - `config.json` — user preferences, hotkeys, dim zones, excluded executable names.
 - `recovery_state.json` — temporary backup of desktop icon visibility, taskbar state, original wallpaper path, and original DDC/CI brightness so Windows can be restored cleanly after exit or crash.
 - `stats.json` — local daily counts of active time, protected time, blackout count, and Pixel Refresh resets (trimmed to 90 days).

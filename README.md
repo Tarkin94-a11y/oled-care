@@ -24,10 +24,10 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.3-0ea5e9" />
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-0ea5e9" />
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows_10%2F11_x64-0078d4" />
   <img alt=".NET" src="https://img.shields.io/badge/.NET-8.0-512bd4" />
-  <img alt="Offline" src="https://img.shields.io/badge/network-100%25_offline-10b981" />
+  <img alt="Offline" src="https://img.shields.io/badge/network-offline_by_default-10b981" />
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0--only-blue" />
 </p>
 
@@ -36,13 +36,18 @@
   <a href="https://paypal.me/Tarkin94"><img alt="PayPal" src="https://img.shields.io/badge/PayPal-Donate-00457C?logo=paypal&logoColor=white" /></a>
 </p>
 
-**[New in v1.0.3 · English default with instant English / Czech language switcher](CHANGELOG.md)**
+### Optional controls in 1.1.0
 
-Single-file native Windows executable (`529 KB`, zero external NuGet packages, zero WebView2 overhead). Background tray daemon runs purely on Win32 without WPF/GPU drivers (~`7 MB` Task Manager Private Working Set / `~31 MB` Working Set steady-state on .NET 8), spawning WPF Settings only on demand. Defaults to **English** (with an instant **English / Čeština** switcher under *Hotkeys & System*), and every switch, slider, dropdown, button and hotkey includes detailed hover tooltips. [Release notes](CHANGELOG.md) · [Test report](docs/TESTS_1_0.md) · [Privacy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md) · [Removal](docs/UNINSTALL.md)
+- **Dimming → App profiles** lets you assign foreground .exe names to Work, Gaming, Movies or Night. First match wins. A zero timer or Focus value disables that feature. Fullscreen and exclusion rules still apply.
+- **Monitors → Day and night brightness** uses local time. Idle drop takes priority over a profile, then the schedule. Equal start hours disable the schedule. OLED hints use the Windows display name only and never change targets.
+- **System** offers quick setup, JSON import/export and an optional GitHub release check. No automatic checks or installation. Setup also opens on first run.
+- **Ctrl+Alt+Shift+R** restores changes and pauses protection across restarts until **Resume**. Unfinished brightness restores are kept for reconnection. Windows display identifiers can change after recabling.
+
+The tray uses Win32. WPF runs separately for setup and settings. [Release notes](CHANGELOG.md) · [Test report](docs/TESTS_1_0.md) · [Privacy](PRIVACY.md) · [Code signing policy](CODE_SIGNING.md) · [Removal](docs/UNINSTALL.md)
 
 The portable EXE is unsigned. Keep Windows protections enabled and verify the SHA-256 checksum attached to the release.
 
-**[Download v1.0.3 for Windows x64](https://github.com/Tarkin94-a11y/oled-care/releases/tag/v1.0.3)** · [Build from source](#build-from-source) · [Screenshots](#screenshots)
+**[Previous release v1.0.3 for Windows x64](https://github.com/Tarkin94-a11y/oled-care/releases/tag/v1.0.3)** · [Build from source](#build-from-source) · [Screenshots](#screenshots)
 
 ## Features
 
@@ -55,7 +60,7 @@ The portable EXE is unsigned. Keep Windows protections enabled and verify the SH
 - **Hardware DDC/CI brightness** — native `dxva2.dll` brightness slider per monitor and optional idle brightness drop (verified on Alienware AW3425DW 240 Hz).
 - **Pixel Refresh hygiene timer** — tracks continuous screen-on time (pauses during blackout/lock), sends a tray reminder (default 4 h), auto-resets after blackout or sleep, and records daily protection stats.
 - **Global hotkeys (anti-cheat friendly)** — passive `RegisterHotKey` without DLL injection or low-level keyboard/mouse hooks.
-- **Crash-proof fail-safe recovery** — records original OS state in `%LOCALAPPDATA%\OledCare\recovery_state.json` and restores everything on exit, shutdown, panic hotkey (`Ctrl+Alt+Shift+R`), or `OledCare.exe --restore`.
+- **Recovery after a crash** — records original OS state in `%LOCALAPPDATA%\OledCare\recovery_state.json` and attempts restoration on exit, shutdown, panic hotkey (`Ctrl+Alt+Shift+R`), or `OledCare.exe --restore`.
 
 ## Screenshots
 

@@ -267,13 +267,27 @@ public sealed class OverlayManager : IDisposable
         return _ownedCache;
     }
 
+    private nint _lastForeground;
+    private uint _lastPid;
+    private string _lastExe = "";
+    private long _refreshNameAt;
+
     public ForegroundInfo InspectForeground(List<MonitorInfo> monitors, HashSet<nint> ownHwnds)
     {
         var fg = Win32.GetForegroundWindow();
         if (fg == 0) return new(0, "", "", false);
         if (ownHwnds.Contains(fg)) return new(fg, "", "OledCare", false);
         var cls = Win32.GetClassName(fg);
-        var exe = Win32.GetProcessExeName(fg).ToLowerInvariant();
+        Win32.GetWindowThreadProcessId(fg, out uint pid);
+        long now = Environment.TickCount64;
+        if (_lastForeground != fg || _lastPid != pid || now >= _refreshNameAt)
+        {
+            _lastForeground = fg;
+            _lastPid = pid;
+            _lastExe = Win32.GetProcessExeName(fg).ToLowerInvariant();
+            _refreshNameAt = now + 10000;
+        }
+        var exe = _lastExe;
         if (ShellIgnoreClasses.Contains(cls) || Win32.IsIconic(fg) || Win32.IsWindowCloaked(fg))
             return new(fg, exe, cls, false);
 

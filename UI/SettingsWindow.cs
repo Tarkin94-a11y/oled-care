@@ -10,7 +10,7 @@ using Shapes = System.Windows.Shapes;
 
 namespace OledCare.UI;
 
-public sealed class SettingsWindow : Window
+public sealed partial class SettingsWindow : Window
 {
     private static string T(string en, string cs) => L.T(en, cs);
 
@@ -49,7 +49,7 @@ public sealed class SettingsWindow : Window
         ("open_settings", T("Open settings", "Otevřít nastavení"),
             T("Opens or brings this Settings window to the foreground.", "Otevře nebo přenese do popředí toto okno nastavení.")),
         ("panic_restore", T("Emergency Restore all", "Nouzové obnovení vše"),
-            T("Immediately hides all overlays and restores taskbar, icons, wallpaper and brightness to defaults.", "Okamžitě vypne všechny vrstvy a vrátí taskbar, ikony, tapetu i jas do výchozího stavu.")),
+            T("Restores changed items and pauses protection until Resume.", "Obnoví změněné položky a pozastaví ochranu do volby Pokračovat.")),
     ];
 
     private readonly ISettingsBackend _host;
@@ -192,7 +192,7 @@ public sealed class SettingsWindow : Window
         }
         var brandTxt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         brandTxt.Children.Add(new TextBlock { Text = "OLED Care", FontSize = 15.5, FontWeight = FontWeights.SemiBold, Foreground = Theme.Title });
-        brandTxt.Children.Add(new TextBlock { Text = "v1.0.3 • Native .NET 8", FontSize = 11, Foreground = Theme.Muted });
+        brandTxt.Children.Add(new TextBlock { Text = "v1.1.0 • Native .NET 8", FontSize = 11, Foreground = Theme.Muted });
         brand.Children.Add(brandTxt);
         DockPanel.SetDock(brand, Dock.Top);
         sideDock.Children.Add(brand);
@@ -424,7 +424,7 @@ public sealed class SettingsWindow : Window
             T("Temporarily pauses protection for 60 minutes (useful for presentations or color work).", "Dočasně pozastaví ochranu na 60 minut."))));
         acts.Children.Add(MarginBtn(MakeNeutralButton(T("Resume", "Pokračovat"), () => { _host.ExecuteAction(TrayAction.Resume); Toast(T("Protection resumed", "Ochrana obnovena")); },
             T("Ends an active pause and resumes protection immediately.", "Zruší probíhající pozastavení a hned obnoví ochranu."))));
-        acts.Children.Add(MarginBtn(MakeDangerButton(T("Restore all (Panic)", "Obnovit vše (Panic)"), () => { _host.PanicRestore(); Toast(T("Everything restored to default", "Vše obnoveno do výchozího stavu")); },
+        acts.Children.Add(MarginBtn(MakeDangerButton(T("Restore all (Panic)", "Obnovit vše (Panic)"), () => { _host.PanicRestore(); Toast(T("Paused until Resume", "Pozastaveno do volby Pokračovat")); },
             T("Emergency restore (Ctrl+Alt+Shift+R): disables all protections and restores taskbar, icons, wallpaper and automatic brightness.", "Nouzová obnova (Ctrl+Alt+Shift+R): vypne všechny ochrany a vrátí taskbar, ikony, původní tapetu i jas."))));
         actStack.Children.Add(acts);
         actCard.Child = actStack;
@@ -607,6 +607,7 @@ public sealed class SettingsWindow : Window
             list => { cfg.FocusDim.ExcludedApps = list; _host.SaveAndApplyConfig(); Toast(T("Exclusions saved", "Výjimky uloženy")); }));
         fdc.Child = fds;
         page.Children.Add(fdc);
+        page.Children.Add(Profiles());
         return page;
     }
 
@@ -694,6 +695,7 @@ public sealed class SettingsWindow : Window
             v => { cfg.Ddc.StepPercent = (int)v; _host.SaveAndApplyConfig(); }));
         ddcCard.Child = ds;
         page.Children.Add(ddcCard);
+        page.Children.Add(Schedule());
         return page;
     }
 
@@ -766,11 +768,13 @@ public sealed class SettingsWindow : Window
             v => { AutostartService.SetEnabled(v); Toast(v ? T("Auto-start enabled", "Auto-start zapnut") : T("Auto-start disabled", "Auto-start vypnut")); }));
         sysCard.Child = sysStack;
         page.Children.Add(sysCard);
+        page.Children.Add(ToolsCard());
         return page;
     }
 
     private void RefreshLive()
     {
+        if (_activeTab == "monitors" && DisplaySignature() != _displaySignature) RenderMonitors();
         foreach (var sync in _syncActions) sync();
 
         var snap = _host.GetSnapshot();
@@ -911,8 +915,13 @@ public sealed class SettingsWindow : Window
         }
     }
 
+    private string _displaySignature = "";
+    private string DisplaySignature() => string.Join("|", _host.GetSnapshot().Monitors.Select(m =>
+        $"{m.Device}/{m.FriendlyName}/{m.W}/{m.H}/{m.DdcSupported}"));
+
     private void RenderMonitors()
     {
+        _displaySignature = DisplaySignature();
         _monitorsPanel.Children.Clear();
         var mons = _host.GetSnapshot().Monitors;
         foreach (var m in mons)
@@ -935,6 +944,8 @@ public sealed class SettingsWindow : Window
             var info = new StackPanel();
             info.Children.Add(new TextBlock { Text = $"{m.FriendlyName}{(m.Primary ? T(" (primary)", " (hlavní)") : "")}", FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = Theme.Title });
             info.Children.Add(new TextBlock { Text = $"{m.W}×{m.H}{(m.RefreshHz > 0 ? $" @ {m.RefreshHz} Hz" : "")}  •  {m.Device}", FontSize = 12, Foreground = Theme.Muted });
+            if (m.OledHint) info.Children.Add(new TextBlock { Foreground = Theme.Accent,
+                Text = T("OLED indicated by display name", "Název monitoru uvádí OLED") });
             head.Children.Add(info);
             st.Children.Add(head);
 
@@ -944,8 +955,8 @@ public sealed class SettingsWindow : Window
                 st.Children.Add(MakeSliderRow(
                     T("Hardware brightness (DDC/CI)", "Hardwarový jas (DDC/CI)"), "",
                     T("Directly adjusts monitor brightness over DisplayPort/HDMI (dxva2.dll). Applied when you release the slider.", "Přímo mění jas samotného monitoru přes kabel DisplayPort/HDMI (dxva2.dll)."),
-                    0, 100, 1, () => m.Brightness ?? 50, v => $"{(int)v} %",
-                    v => { if (_host.SetMonitorBrightness(m.Index, (int)v)) Toast(T($"Brightness set to {(int)v} %", $"Jas nastaven na {(int)v} %")); },
+                    0, 100, 1, () => _host.GetSnapshot().Monitors.FirstOrDefault(x => x.Device == m.Device)?.Brightness ?? 50, v => $"{(int)v} %",
+                    v => { if (_host.SetMonitorBrightness(m.Index, (int)v)) Toast(T($"Requested {(int)v} %", $"Požadovaný jas {(int)v} %")); },
                     commitOnDragDone: true));
             }
             else

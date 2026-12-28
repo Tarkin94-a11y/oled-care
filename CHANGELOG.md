@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0 — Unreleased
+- Keep failed restores pending. Capture brightness again for each automatic cycle. Leave untouched desktop icons alone.
+- Pause protection until explicit Resume after Panic, including across restarts.
+- Serialize DDC/CI work off the tray thread and combine rapid requests.
+- Add optional foreground profiles, day/night brightness, OLED name hints, quick setup, settings backup and a manual release check.
+
 ## v1.0.3 — 2026-12-28
 - **English default & instant EN/CS language switcher:**
   - The entire application — Settings UI, every hover tooltip, tray menu, brightness OSD (`Brightness: XX %`), blackout clock subtitle, Zone Picker, hotkey errors, notifications, and `--restore` dialog — now defaults to **English (`"en"`)**.

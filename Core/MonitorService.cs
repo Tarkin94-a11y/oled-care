@@ -56,7 +56,7 @@ public static class MonitorService
         if (targets.Count == 0) return all;
         var set = new HashSet<string>(targets, StringComparer.OrdinalIgnoreCase);
         var matched = all.Where(m => set.Contains(m.Device)).ToList();
-        return matched.Count > 0 ? matched : all;
+        return matched;
     }
 
     public static MonitorInfo? FindMonitorForRect(List<MonitorInfo> mons, int x1, int y1, int x2, int y2)

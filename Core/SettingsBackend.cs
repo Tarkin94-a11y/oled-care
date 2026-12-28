@@ -63,7 +63,7 @@ public sealed class IpcSettingsBackend : ISettingsBackend
     {
         var snap = Storage.LoadJson(Storage.StatusPath, () => new DaemonSnapshot());
         if (snap.Monitors.Count == 0)
-            snap.Monitors = MonitorService.EnumerateMonitors(includeDdc: true);
+            snap.Monitors = MonitorService.EnumerateMonitors(includeDdc: false);
         return snap;
     }
 
@@ -89,11 +89,6 @@ public sealed class IpcSettingsBackend : ISettingsBackend
     {
         var h = DaemonHwnd();
         if (h != 0) Win32.PostMessageW(h, Win32.WM_ACTION, (nuint)action, 0);
-        if (action == TrayAction.PanicRestore)
-        {
-            Thread.Sleep(120);
-            Config = AppConfig.Load();
-        }
         Thread.Sleep(60);
         _cached = LoadSnapshotFromDisk();
         StateChanged?.Invoke();
@@ -111,8 +106,7 @@ public sealed class IpcSettingsBackend : ISettingsBackend
             Win32.PostMessageW(h, Win32.WM_SET_BRIGHTNESS, (nuint)idx, pct);
             return true;
         }
-        var mons = MonitorService.EnumerateMonitors(includeDdc: false);
-        return idx < mons.Count && DdcService.SetBrightness(mons[idx].HMonitor, pct);
+        return false;
     }
 
     public void Dispose()

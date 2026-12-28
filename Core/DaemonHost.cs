@@ -38,8 +38,13 @@ public sealed class DaemonHost : IDisposable
     private uint _blackoutLastTick;
     private double _blackoutEnteredS;
     private bool _idleDimActive;
-    private bool _iconsHiddenByUs;
-    private bool _ddcDropped;
+    private bool _iconsHidden;
+    private readonly BrightnessQueue _brightness;
+    private readonly Action<MonitorInfo, int> _showBrightness;
+    private static readonly string PanicPath = Path.Combine(Storage.DataDir, "paused.flag");
+    private bool _panic = File.Exists(PanicPath);
+    private bool _wasIdle;
+    private bool _profileIcons, _profileFocus;
     private double _pausedUntilS;
     private double _suspendAtS;
     private double _lastTickS;
@@ -54,11 +59,13 @@ public sealed class DaemonHost : IDisposable
         if (_recovery.IsDirty)
         {
             Storage.Log("INFO", "Dirty previous session detected — restoring saved OS state.");
-            RecoveryService.RestoreFromDisk();
-            _recovery = new RecoveryService();
+            _recovery.RestoreDesktop();
         }
 
-        _monitors = MonitorService.EnumerateMonitors(includeDdc: true);
+        _showBrightness = ShowBrightness;
+        _brightness = new(_recovery);
+        _monitors = MonitorService.EnumerateMonitors(includeDdc: false);
+        _brightness.Refresh(_monitors);
         _taskbar = new TaskbarController(_recovery);
         _hygiene = new HygieneTracker();
         _overlays = new OverlayManager();
@@ -70,16 +77,11 @@ public sealed class DaemonHost : IDisposable
         _hotkeys = new HotkeyManager(_hwnd);
         _tray = new TrayIcon(_hwnd);
         _tray.Add();
-
-        var origIcons = DesktopIcons.GetVisible();
-        if (origIcons.HasValue) _recovery.RecordOnce("desktop_icons_visible", origIcons.Value);
-        _taskbar.BackupOriginalState();
-
-        RebuildTargetCaches();
         ApplyConfigSideEffects();
         _lastTickS = NowS();
         UpdateTimerInterval();
 
+        if (_panic || !Config.Enabled) { TrimWorkingSet(); return; }
         var names = string.Join(", ", _monitors.Take(2).Select(m => m.FriendlyName));
         _tray.Notify(L.T("OLED Care started", "OLED Care spuštěn"), L.T($"Protection active ({names}). Right-click the tray icon for menu.", $"Ochrana aktivní ({names}). Pravým klikem otevřeš menu."));
         TrimWorkingSet();
@@ -117,7 +119,7 @@ public sealed class DaemonHost : IDisposable
     private void UpdateTimerInterval()
     {
         bool needFast = Config.Enabled && !IsPaused()
-            && (Config.Taskbar.Mode == "aggressive" || _blackoutActive || Config.FocusDim.Enabled || _overlays.IsOsdVisible);
+            && (Config.Taskbar.Mode == "aggressive" || _blackoutActive || _profileFocus || Config.FocusDim.Enabled || _overlays.IsOsdVisible);
         uint want = needFast ? FastIntervalMs : SlowIntervalMs;
         if (want != _activeTimerMs && _hwnd != 0)
         {
@@ -128,7 +130,7 @@ public sealed class DaemonHost : IDisposable
 
     public nint Hwnd => _hwnd;
     private double NowS() => _clock.Elapsed.TotalSeconds;
-    private bool IsPaused() => _pausedUntilS > NowS();
+    private bool IsPaused() => _panic || _pausedUntilS > NowS();
     private HashSet<string>? TargetDeviceSet() => _targetDeviceCache;
     private List<MonitorInfo> TargetMonitors() => _targetMonitorCache;
 
@@ -158,7 +160,7 @@ public sealed class DaemonHost : IDisposable
             Paused = IsPaused(),
             Blackout = _blackoutActive,
             IdleDim = _idleDimActive,
-            IconsHidden = _iconsHiddenByUs,
+            IconsHidden = _iconsHidden,
             TaskbarMode = Config.Taskbar.Mode,
             FocusDimEnabled = Config.FocusDim.Enabled,
             ZonesEnabled = Config.Zones.Enabled,
@@ -196,76 +198,26 @@ public sealed class DaemonHost : IDisposable
     {
         if (index < 0 || index >= _monitors.Count) return false;
         var mon = _monitors[index];
-        int pct = Math.Clamp(percent, 0, 100);
-        bool ok = DdcService.SetBrightness(mon.HMonitor, pct);
-        if (ok)
-        {
-            mon.Brightness = pct;
-            _overlays.ShowBrightnessOsd(mon, pct, NowS());
-            UpdateTimerInterval();
-            UpdateTooltip();
-            RaiseChanged();
-        }
-        return ok;
+        if (!mon.DdcSupported || _panic) return false;
+        _brightness.Manual(mon, Math.Clamp(percent, 0, 100));
+        return true;
     }
 
     public void AdjustTargetBrightness(int delta)
     {
-        var targets = TargetMonitors();
-        MonitorInfo? lastShown = null;
-        int lastVal = 0;
-        foreach (var mon in targets)
-        {
-            if (!mon.DdcSupported) continue;
-            if (!mon.Brightness.HasValue)
-            {
-                var read = DdcService.GetBrightness(mon.HMonitor);
-                mon.DdcSupported = read.Supported;
-                mon.Brightness = read.Current;
-            }
-            if (!mon.Brightness.HasValue) continue;
-            int next = Math.Clamp(mon.Brightness.Value + delta, 0, 100);
-            if (DdcService.SetBrightness(mon.HMonitor, next))
-            {
-                mon.Brightness = next;
-                lastShown = mon;
-                lastVal = next;
-            }
-        }
-        if (lastShown is not null)
-        {
-            _overlays.ShowBrightnessOsd(lastShown, lastVal, NowS());
-            UpdateTimerInterval();
-        }
-        else
-        {
-            _tray.Notify(L.T("OLED Care — Brightness", "OLED Care — Jas"), L.T("No target monitor supports DDC/CI.", "Žádný cílový monitor nepodporuje DDC/CI."));
-        }
+        foreach (var m in TargetMonitors())
+            if (_brightness.Current(m) is int v) SetMonitorBrightness(m.Index, v + delta);
     }
 
     public void SetTargetBrightness(int percent)
     {
-        int pct = Math.Clamp(percent, 0, 100);
-        MonitorInfo? lastShown = null;
-        foreach (var mon in TargetMonitors())
-        {
-            if (!mon.DdcSupported) continue;
-            if (DdcService.SetBrightness(mon.HMonitor, pct))
-            {
-                mon.Brightness = pct;
-                lastShown = mon;
-            }
-        }
-        if (lastShown is not null)
-        {
-            _overlays.ShowBrightnessOsd(lastShown, pct, NowS());
-            UpdateTimerInterval();
-        }
+        foreach (var m in TargetMonitors()) SetMonitorBrightness(m.Index, percent);
     }
 
     public void RefreshMonitors()
     {
-        _monitors = MonitorService.EnumerateMonitors(includeDdc: true);
+        _monitors = MonitorService.EnumerateMonitors(includeDdc: false);
+        _brightness.Refresh(_monitors);
         RebuildTargetCaches();
         _taskbar.RefreshHandles(NowS());
         WriteStatusFile();
@@ -275,14 +227,17 @@ public sealed class DaemonHost : IDisposable
     public void ApplyConfigSideEffects()
     {
         L.Current = Config.Language;
+        _hotkeys.RegisterMap(Config.Hotkeys.AsDictionary());
         RebuildTargetCaches();
         if (!Config.Enabled || IsPaused())
         {
             _taskbar.ApplyMode("off", null, NowS());
-            if (_iconsHiddenByUs) SetIconsHidden(false);
+            if (_iconsHidden) SetIconsHidden(false);
             WallpaperService.Restore(_recovery);
             _overlays.HideAll();
-            RestoreDdcIfDropped();
+            ExitBlackout();
+            _idleDimActive = _wasIdle = false;
+            _brightness.RestoreAll(_monitors);
             UpdateTimerInterval();
             UpdateTooltip();
             WriteStatusFile();
@@ -298,9 +253,8 @@ public sealed class DaemonHost : IDisposable
         if (Config.DesktopIcons.Mode == "always" || Config.DesktopIcons.HiddenManual)
             SetIconsHidden(true);
         else if (Config.DesktopIcons.Mode == "off")
-            if (_iconsHiddenByUs) SetIconsHidden(false);
+            if (_iconsHidden) SetIconsHidden(false);
 
-        _hotkeys.RegisterMap(Config.Hotkeys.AsDictionary());
         UpdateTimerInterval();
         UpdateTooltip();
         WriteStatusFile();
@@ -318,6 +272,8 @@ public sealed class DaemonHost : IDisposable
 
     public void ExecuteAction(TrayAction action)
     {
+        if (_panic && action is not (TrayAction.OpenSettings or TrayAction.Exit or TrayAction.Resume or TrayAction.PanicRestore))
+            return;
         switch (action)
         {
             case TrayAction.OpenSettings:
@@ -331,7 +287,7 @@ public sealed class DaemonHost : IDisposable
                 else EnterBlackout(manual: true);
                 break;
             case TrayAction.ToggleIcons:
-                bool hide = !_iconsHiddenByUs;
+                bool hide = !_iconsHidden;
                 Config.DesktopIcons.HiddenManual = hide;
                 if (!hide && Config.DesktopIcons.Mode == "always") Config.DesktopIcons.Mode = "off";
                 SetIconsHidden(hide);
@@ -375,6 +331,13 @@ public sealed class DaemonHost : IDisposable
                 _tray.Notify("OLED Care", L.T("Protection paused for 1 hour.", "Ochrana pozastavena na 1 hodinu."));
                 break;
             case TrayAction.Resume:
+                if (_panic)
+                {
+                    try { File.Delete(PanicPath); }
+                    catch (IOException) { return; }
+                    catch (UnauthorizedAccessException) { return; }
+                    _panic = false;
+                }
                 _pausedUntilS = 0;
                 ApplyConfigSideEffects();
                 break;
@@ -430,45 +393,32 @@ public sealed class DaemonHost : IDisposable
 
     public void PanicRestore()
     {
-        ExitBlackout();
-        _idleDimActive = false;
+        _panic = true;
         _pausedUntilS = 0;
-        Config.DesktopIcons.Mode = "off";
-        Config.DesktopIcons.HiddenManual = false;
-        Config.Taskbar.Mode = "off";
-        Config.FocusDim.Enabled = false;
-        Config.Zones.Enabled = false;
-        Config.Wallpaper.BlackEnabled = false;
-        Config.Save();
-
-        _overlays.HideAll();
-        _taskbar.Restore();
-        SetIconsHidden(false);
-        DesktopIcons.SetVisible(true);
-        WallpaperService.Restore(_recovery);
-        RestoreDdcIfDropped();
-        _tray.Notify(L.T("OLED Care — Restored", "OLED Care — Obnoveno"), L.T("All Windows elements have been restored to default.", "Všechny prvky Windows byly vráceny do výchozího stavu."));
-        UpdateTooltip();
-        RaiseChanged();
+        try { File.WriteAllText(PanicPath, "paused"); }
+        catch (Exception ex) { Storage.Log("WARN", ex.Message); }
+        ApplyConfigSideEffects();
+        _recovery.RestoreDesktop();
+        _tray.Notify("OLED Care", L.T("Protection paused until Resume.", "Ochrana pozastavena do volby Pokračovat."));
     }
 
     private void SetIconsHidden(bool hide)
     {
         if (hide)
         {
-            if (!_iconsHiddenByUs)
+            if (_iconsHidden) return;
+            var visible = DesktopIcons.GetVisible();
+            if (visible == null) return;
+            if (!visible.Value)
             {
-                var cur = DesktopIcons.GetVisible();
-                if (cur.HasValue) _recovery.RecordOnce("desktop_icons_visible", cur.Value);
+                _iconsHidden = true; // Nothing to restore without a recorded change.
+                return;
             }
-            DesktopIcons.SetVisible(false);
-            _iconsHiddenByUs = true;
+            _recovery.RecordOnce("desktop_icons_visible", true);
+            _iconsHidden = DesktopIcons.SetVisible(false);
+            if (!_iconsHidden && DesktopIcons.GetVisible() == true) _recovery.ClearIcons();
         }
-        else
-        {
-            DesktopIcons.SetVisible(_recovery.State.DesktopIconsVisible ?? true);
-            _iconsHiddenByUs = false;
-        }
+        else if (_recovery.RestoreIcons()) _iconsHidden = false;
     }
 
     private void EnterBlackout(bool manual)
@@ -480,7 +430,6 @@ public sealed class DaemonHost : IDisposable
             _blackoutCursor = Win32.GetCursorPos();
             _blackoutLastTick = Win32.GetLastInputTick();
             _blackoutEnteredS = NowS();
-            DropDdcIfEnabled();
         }
     }
 
@@ -490,7 +439,6 @@ public sealed class DaemonHost : IDisposable
         if (_blackoutActive)
         {
             _blackoutActive = false;
-            RestoreDdcIfDropped();
         }
     }
 
@@ -517,32 +465,26 @@ public sealed class DaemonHost : IDisposable
         return false;
     }
 
-    private void DropDdcIfEnabled()
+    private void ApplyBrightness(AppProfile? profile, List<MonitorInfo> targets)
     {
-        if (!Config.Ddc.IdleDropEnabled || _ddcDropped) return;
-        bool changed = false;
-        foreach (var m in TargetMonitors())
+        bool idle = Config.Ddc.IdleDropEnabled && (_idleDimActive || _blackoutActive);
+        var options = Config.Automation;
+        int? normal = profile?.Brightness ?? (options.Schedule ? options.Scheduled(DateTime.Now.Hour) : null);
+        foreach (var m in _monitors)
         {
-            if (m.DdcSupported)
-            {
-                if (m.Brightness.HasValue) _recovery.RecordBrightnessOnce(m.Device, m.Brightness.Value);
-                if (DdcService.SetBrightness(m.HMonitor, Config.Ddc.IdleBrightness)) changed = true;
-            }
+            if (!m.DdcSupported) continue;
+            bool target = targets.Contains(m);
+            int? value = !target ? null : idle ? Config.Ddc.IdleBrightness : normal;
+            _brightness.Automatic(m, value, target && _wasIdle ? Config.Ddc.ActiveBrightness : null);
         }
-        if (changed) _ddcDropped = true;
+        _wasIdle = idle;
     }
 
-    private void RestoreDdcIfDropped()
+    private void ShowBrightness(MonitorInfo m, int value)
     {
-        if (!_ddcDropped) return;
-        foreach (var m in TargetMonitors())
-        {
-            int? target = Config.Ddc.ActiveBrightness;
-            if (!target.HasValue && _recovery.State.OriginalBrightness.TryGetValue(m.Device, out int orig))
-                target = orig;
-            if (target.HasValue) DdcService.SetBrightness(m.HMonitor, target.Value);
-        }
-        _ddcDropped = false;
+        if (_panic) return;
+        _overlays.ShowBrightnessOsd(m, value, NowS());
+        UpdateTimerInterval();
     }
 
     private void OnTick()
@@ -551,7 +493,12 @@ public sealed class DaemonHost : IDisposable
         double dt = Math.Clamp(now - _lastTickS, 0.0, 5.0);
         _lastTickS = now;
 
-        bool locked = Win32.IsWorkstationLocked();
+        if (_brightness.Collect(_showBrightness)) WriteStatusFile();
+        if (_pausedUntilS > 0 && now >= _pausedUntilS)
+        {
+            _pausedUntilS = 0;
+            ApplyConfigSideEffects();
+        }
         _overlays.UpdateOsd(now);
         bool paused = IsPaused();
         if (!Config.Enabled || paused)
@@ -564,6 +511,7 @@ public sealed class DaemonHost : IDisposable
             return;
         }
 
+        bool locked = Win32.IsWorkstationLocked();
         var targets = TargetMonitors();
         var own = _overlays.OwnedHwnds();
         own.Add(_hwnd);
@@ -574,47 +522,55 @@ public sealed class DaemonHost : IDisposable
         if (_blackoutActive && !locked && CheckBlackoutWake(now))
             ExitBlackout();
 
+        var profile = Config.Automation.Match(fg.Exe);
+        _profileFocus = profile?.Focus > 0;
         var idm = Config.IdleDim;
+        int dimAfter = profile?.Dim ?? idm.DimAfterSeconds;
+        int blackoutAfter = profile?.Blackout ?? idm.BlackoutAfterSeconds;
         bool ignoreFs = idm.IgnoreFullscreen && fg.Fullscreen;
         bool appExcl = idm.ExcludedApps.Contains(fg.Exe);
         bool autoBo = false, autoDim = false;
-        if (idm.Enabled && !locked && !ignoreFs && !appExcl)
+        if ((profile != null || idm.Enabled) && !locked && !ignoreFs && !appExcl)
         {
-            if (idm.BlackoutAfterSeconds > 0 && idleS >= idm.BlackoutAfterSeconds) autoBo = true;
-            else if (idm.DimAfterSeconds > 0 && idleS >= idm.DimAfterSeconds) autoDim = true;
+            if (blackoutAfter > 0 && idleS >= blackoutAfter) autoBo = true;
+            else if (dimAfter > 0 && idleS >= dimAfter) autoDim = true;
         }
 
         if (autoBo && !_blackoutActive) EnterBlackout(manual: false);
         else if (!_manualBlackout && !autoBo && _blackoutActive) ExitBlackout();
 
         _idleDimActive = autoDim && !_blackoutActive;
-        if (_idleDimActive) DropDdcIfEnabled();
-        else if (!_blackoutActive && _ddcDropped) RestoreDdcIfDropped();
+        ApplyBrightness(profile, targets);
 
         var di = Config.DesktopIcons;
-        if (di.Mode == "always" || di.HiddenManual)
+        bool profileIcons = profile?.HideIcons == true;
+        if (_profileIcons && !profileIcons && di.Mode != "always" && !di.HiddenManual)
+            SetIconsHidden(false);
+        _profileIcons = profileIcons;
+        if (profileIcons || di.Mode == "always" || di.HiddenManual)
         {
-            if (!_iconsHiddenByUs) SetIconsHidden(true);
+            if (!_iconsHidden) SetIconsHidden(true);
         }
         else if (di.Mode == "idle")
         {
             if (idleS >= di.IdleSeconds || _blackoutActive)
             {
-                if (!_iconsHiddenByUs) SetIconsHidden(true);
+                if (!_iconsHidden) SetIconsHidden(true);
             }
-            else if (_iconsHiddenByUs && idleS < 2.0)
+            else if (_iconsHidden && idleS < 2.0)
             {
                 SetIconsHidden(false);
             }
         }
 
-        _taskbar.Update(now, cursor, _monitors, TargetDeviceSet(), Config.Taskbar, _blackoutActive, paused: false);
+        _taskbar.Update(now, cursor, _monitors, TargetDeviceSet(), Config.Taskbar, _blackoutActive, paused: false, foreground: fg);
 
         double dimAlpha = _blackoutActive ? 1.0 : (_idleDimActive ? idm.DimOpacity : 0.0);
         _overlays.UpdateIdle(now, targets, dimAlpha, _blackoutActive, idm.ShowClockOnBlackout, idm.ClockColorLevel, idm.ClockShiftSeconds);
 
         _overlays.UpdateFocus(
-            Config.FocusDim.Enabled, Config.FocusDim.Opacity, targets, fg,
+            profile != null ? profile.Focus > 0 : Config.FocusDim.Enabled,
+            profile != null ? profile.Focus / 100.0 : Config.FocusDim.Opacity, targets, fg,
             Config.FocusDim.DisableInFullscreen, Config.FocusDim.ExcludedApps,
             suppress: _blackoutActive || _idleDimActive || locked,
             ownHwnds: own);
@@ -667,7 +623,7 @@ public sealed class DaemonHost : IDisposable
             {
                 case "blackout": ExecuteAction(TrayAction.ToggleBlackout); break;
                 case "toggle_icons": ExecuteAction(TrayAction.ToggleIcons); break;
-                case "cycle_taskbar": CycleTaskbar(); break;
+                case "cycle_taskbar": if (!_panic) CycleTaskbar(); break;
                 case "toggle_focus_dim": ExecuteAction(TrayAction.ToggleFocusDim); break;
                 case "toggle_zones": ExecuteAction(TrayAction.ToggleZones); break;
                 case "brightness_up": ExecuteAction(TrayAction.BrightnessUp); break;
@@ -780,19 +736,9 @@ public sealed class DaemonHost : IDisposable
         try { _hygiene.Save(); } catch { }
         try { _overlays.Dispose(); } catch { }
         try { _taskbar.Restore(); } catch { }
-        try { DesktopIcons.SetVisible(_recovery.State.DesktopIconsVisible ?? true); } catch { }
+        try { _recovery.RestoreIcons(); } catch { }
         try { WallpaperService.Restore(_recovery); } catch { }
-        try
-        {
-            RestoreDdcIfDropped();
-            foreach (var (dev, val) in _recovery.State.OriginalBrightness)
-            {
-                var mon = _monitors.FirstOrDefault(m => m.Device.Equals(dev, StringComparison.OrdinalIgnoreCase));
-                if (mon is not null) DdcService.SetBrightness(mon.HMonitor, val);
-            }
-        }
-        catch { }
-        try { _recovery.ClearAll(); } catch { }
+        try { _brightness.RestoreAll(_monitors, closing: true); } catch { }
         try { _tray.Dispose(); } catch { }
         try { if (_hwnd != 0) { Win32.DestroyWindow(_hwnd); _hwnd = 0; } } catch { }
     }

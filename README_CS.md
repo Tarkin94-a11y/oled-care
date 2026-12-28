@@ -16,6 +16,13 @@
   <a href="SECURITY.md">Bezpečnost</a>
 </p>
 
+## Volitelné funkce 1.1.0
+
+- **Stmívání → Profily aplikací** nabízí čtyři profily podle aktivního programu. Zadej jeden název .exe na řádek. Platí první shoda. Nula vypne daný časovač nebo Focus Dimmer. Výjimky pro aplikace a celou obrazovku zůstávají platné.
+- **Monitory → Denní a noční jas** používá místní čas. Přednost má ztmavení při nečinnosti, pak profil a nakonec časový plán. Shodné časy plán vypnou. Označení OLED vychází jen z názvu displeje a nemění výběr monitorů.
+- **Systém** nabízí průvodce, přenos nastavení přes JSON a ruční ověření verze na GitHubu. Průvodce se otevře také při prvním spuštění. Importuj jen vlastní důvěryhodné zálohy.
+- **Ctrl+Alt+Shift+R** pozastaví ochranu i po restartu až do volby **Pokračovat**. Neúspěšná obnova jasu se zkusí znovu po připojení monitoru. Po změně kabeláže se může změnit označení displeje ve Windows.
+
 ## Co aplikace umí
 - **Ikony na ploše:** režim *Vypnuto / Skrýt při nečinnosti / Vždy skryté* bez rozhození rozložení ikon (pravý klik na plochu dál funguje).
 - **Hlavní panel (taskbar):** *Vypnuto / Nativní auto-hide / Agresivní skrytí* — skryje celé okno lišty, takže na OLEDu neprosvítá ani tenká 1–2 px čára. Při najetí na okraj nebo otevření Start menu se lišta plynule zobrazí.
@@ -25,7 +32,7 @@
 - **Čistě černá tapeta:** vygeneruje `#000000` BMP a bezpečně zazálohuje původní tapetu.
 - **DDC/CI hardwarový jas:** nativní ovládání jasu přes `dxva2.dll` (ověřeno na Alienware AW3425DW 240 Hz) s volitelným snížením jasu při nečinnosti.
 - **Hygiena panelu (Pixel Refresh):** počítadlo nepřetržitého svícení (výchozí limit 4 hod), automatický reset po blackoutu nebo spánku PC a denní statistiky.
-- **Anti-cheat friendly & offline:** 0 otevřených portů, žádné hooky ani DLL injekce (pouze pasivní `RegisterHotKey`).
+- **Bez připojení na pozadí:** 0 otevřených portů, žádné hooky ani DLL injekce (pouze pasivní `RegisterHotKey`).
 - **Crash-proof obnova:** původní stav ikon, lišty, tapety i jasu se ukládá do `%LOCALAPPDATA%\OledCare\recovery_state.json`. Nouzová obnova: `OledCare.exe --restore`.
 
 ## Spuštění

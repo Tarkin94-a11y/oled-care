@@ -122,13 +122,12 @@ public sealed class TaskbarController
         }, 0);
     }
 
-    private static bool IsShellPopupForeground()
+    private static bool IsShellPopupForeground(ForegroundInfo? foreground)
     {
-        var fg = Win32.GetForegroundWindow();
-        if (fg == 0) return false;
-        var cls = Win32.GetClassName(fg);
+        if (foreground == null || foreground.Hwnd == 0) return false;
+        var cls = foreground.ClassName;
         if (ShellPopupClasses.Contains(cls)) return true;
-        var exe = Win32.GetProcessExeName(fg);
+        var exe = foreground.Exe;
         if (ShellPopupExes.Contains(exe)) return true;
         return cls is "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow"
             && (exe.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase) || exe.Length == 0);
@@ -145,8 +144,7 @@ public sealed class TaskbarController
         if (mode == "off")
         {
             ShowAllHidden();
-            if (_recovery.State.TaskbarAppbarState.HasValue)
-                SetAppBarState(_recovery.State.TaskbarAppbarState.Value);
+            _recovery.RestoreBar();
             _revealed.Clear();
             _edgeEnter.Clear();
             _leaveAt.Clear();
@@ -184,7 +182,7 @@ public sealed class TaskbarController
         HashSet<string>? targetDevices,
         TaskbarConfig cfg,
         bool isBlackout,
-        bool paused)
+        bool paused, ForegroundInfo? foreground = null)
     {
         if (paused)
         {
@@ -197,7 +195,7 @@ public sealed class TaskbarController
         double revealDelay = cfg.RevealDelayMs / 1000.0;
         double hideDelay = cfg.HideDelayMs / 1000.0;
         int edgePx = cfg.EdgeTriggerPx;
-        bool popupOpen = IsShellPopupForeground();
+        bool popupOpen = IsShellPopupForeground(foreground);
 
         foreach (var bar in _bars)
         {
@@ -281,7 +279,6 @@ public sealed class TaskbarController
         foreach (var h in _hiddenByUs.ToList())
             if (Win32.IsWindow(h)) Win32.ShowWindow(h, Win32.SW_SHOW);
         _hiddenByUs.Clear();
-        ShowAllTaskbars();
     }
 
     private static bool AtEdge(int cx, int cy, MonitorInfo m, int edge, int px)
@@ -314,8 +311,7 @@ public sealed class TaskbarController
     public void Restore()
     {
         ShowAllHidden();
-        if (_recovery.State.TaskbarAppbarState.HasValue)
-            SetAppBarState(_recovery.State.TaskbarAppbarState.Value);
+        _recovery.RestoreBar();
         _revealed.Clear();
         _edgeEnter.Clear();
         _leaveAt.Clear();

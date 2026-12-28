@@ -18,6 +18,8 @@ public sealed class AppConfig
     [JsonPropertyName("hygiene")] public HygieneConfig Hygiene { get; set; } = new();
     [JsonPropertyName("hotkeys")] public HotkeysConfig Hotkeys { get; set; } = new();
 
+    public AutomationOptions Automation { get; set; } = new();
+
     public static AppConfig Load()
     {
         if (!File.Exists(Storage.ConfigPath))
@@ -30,6 +32,23 @@ public sealed class AppConfig
         var cfg = Storage.LoadJson(Storage.ConfigPath, () => new AppConfig());
         cfg.Normalize();
         return cfg;
+    }
+
+    public void CopyFrom(AppConfig c)
+    {
+        Language = c.Language;
+        Enabled = c.Enabled;
+        TargetMonitors = c.TargetMonitors;
+        DesktopIcons = c.DesktopIcons;
+        Taskbar = c.Taskbar;
+        Wallpaper = c.Wallpaper;
+        IdleDim = c.IdleDim;
+        FocusDim = c.FocusDim;
+        Ddc = c.Ddc;
+        Zones = c.Zones;
+        Hygiene = c.Hygiene;
+        Hotkeys = c.Hotkeys;
+        Automation = c.Automation;
     }
 
     public void Save()
@@ -51,6 +70,8 @@ public sealed class AppConfig
         Zones ??= new();
         Hygiene ??= new();
         Hotkeys ??= new();
+        Automation ??= new();
+        Automation.Normalize();
 
         if (DesktopIcons.Mode is not ("off" or "idle" or "always"))
             DesktopIcons.Mode = "idle";
@@ -279,6 +300,7 @@ public sealed class MonitorInfo
     public int Index { get; set; }
     [JsonIgnore] public nint HMonitor { get; set; }
     public string Device { get; set; } = "";
+    [JsonIgnore] public bool OledHint => FriendlyName.Contains("OLED", StringComparison.OrdinalIgnoreCase);
     public string FriendlyName { get; set; } = "";
     public int RefreshHz { get; set; }
     public bool Primary { get; set; }
