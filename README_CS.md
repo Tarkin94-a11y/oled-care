@@ -54,4 +54,6 @@ Vyžaduje Windows 10/11 x64 a [.NET 8.0 SDK](https://dotnet.microsoft.com/downlo
 Hotový single-file soubor vznikne v `dist\OledCare.exe` spolu s `dist\OledCare.exe.sha256`.
 
 ## Licence
-Vydáno pod licencí [MIT](LICENSE) — Copyright (c) 2026 **Tarkin94-a11y**.
+Vydáno pod licencí [GNU GPL verze 3 (GPL-3.0-only)](LICENSE) — Copyright (c) 2026 **Tarkin94-a11y**.
+
+Pro tuto verzi platí GPL-3.0-only. Dřívější vydání pod MIT i komponenty třetích stran si ponechávají původní licence.
